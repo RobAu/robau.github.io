@@ -71,7 +71,7 @@ window.NO_WEBGL = (() => {
   } catch (e) { return true; }
 })();
 // light version (pre-rendered frames, no WebGL) per globe; the published copies set their own
-window.LIGHT = {};
+window.LIGHT = { globe: "light/" };
 addEventListener("DOMContentLoaded", () => {
   const g = new URLSearchParams(location.search).get("g") || "globe", url = window.LIGHT[g];
   if (!url) return;
