@@ -1,0 +1,444 @@
+<!DOCTYPE html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,
+initial-scale=1"><title>Little planet Utrecht: a Blender Geometry Nodes tutorial</title><style>
+:root{--ink:#1d2430;--mut:#5b6575;--acc:#2f6fdb;--bg:#fbfaf7;--card:#fff;--line:#e3e0d8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,
+"Segoe UI",Roboto,sans-serif}main{max-width:980px;margin:0 auto;padding:28px 22px 80px}
+h1{font-size:2.3rem;line-height:1.15;margin:.2em 0 .3em}h2{margin-top:2.4em;font-size:1.55rem;border-top:1px solid
+var(--line);padding-top:1.2em}h3{margin-top:1.6em;font-size:1.15rem}a{color:var(--acc)}
+.lead{font-size:1.12rem;color:var(--mut)}.hero{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
+.hero video{width:300px;border-radius:12px;box-shadow:0 6px 24px #0002;background:#5d7fb4}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero video{width:100%}}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.dl a{display:inline-block;padding:10px 16px;border-radius:9px;
+background:var(--acc);color:#fff;text-decoration:none;font-weight:600}.dl a.sec{background:#e8eefb;color:var(--acc)}
+.note{background:#fff7e0;border:1px solid #f0dc9c;border-radius:9px;padding:10px 14px;margin:14px 0;font-size:.95rem}
+code,kbd{font:.9em ui-monospace,SFMono-Regular,Menlo,monospace;background:#efece5;border-radius:4px;padding:1px 5px}
+kbd{border:1px solid #d6d1c4}.diag{overflow-x:auto;background:#1d1d1d;border-radius:10px;margin:14px 0;padding:0}
+.diag img{display:block;height:auto;max-width:none}.zoom{font-size:.85rem;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:.88rem;margin:12px 0;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}th{background:#f1eee7}
+.opt{font-weight:normal;color:var(--mut);font-size:.85em}.from{color:var(--mut);font-size:.9em}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.steps figure{margin:0}.steps img{width:100%;border-radius:8px}.steps figcaption{font-size:.82rem;color:var(--mut)}
+figure.one{margin:16px 0}figure.one img{max-width:100%;border-radius:10px}.small{font-size:.9rem;color:var(--mut)}
+ol li,ul li{margin:.25em 0}
+.math{font:1.05rem/1.5 Georgia,"Times New Roman",serif;background:#f3f0ea;border-left:4px solid #c9b99a;
+padding:8px 14px;margin:12px 0;overflow-x:auto}figure.fig{margin:18px 0;overflow-x:auto}
+figure.fig svg{max-width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+figure.fig figcaption{font-size:.88rem;color:var(--mut);margin-top:6px}h3{color:#33405a}
+</style></head>
+<body><main>
+<p class=small><a href="../">robau.github.io</a> · <a href="../utrecht-centre-globe/">the 3D globe</a></p>
+<h1>Turn a city map into a little planet in Blender</h1>
+<div class=hero><video src="little_planet.mp4" poster="img/step_7.jpg" controls muted loop playsinline></video><div>
+<p class=lead>Cut two circles out of a 3D map of Utrecht's old centre, roll them around a ball, stretch the big
+buildings and drop in the trees. Everything is done with Geometry Nodes and a handful of keyframes: no code, no
+add-ons.</p>
+<div class=dl><a href="utrecht_centre_flat.blend" download>Start file (27 MB)</a>
+<a class=sec href="little_planet_finished.blend" download>Finished file (27 MB)</a></div>
+<p class=small>Made and tested with <b>Blender 5.2 LTS</b>. The model is free to use under
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; see <a href="#credits">credits</a>.
+It's the same city as the YouTube Short and the
+<a href="../utrecht-centre-globe/">spinnable globe</a>, but simplified: plain colours instead of photo textures and
+one kind of tree.</p></div></div>
+
+<h2>What's in the start file</h2>
+<ul>
+<li><b>Utrecht map</b>: one mesh, about 800,000 triangles, in metres. The origin is next to the Domtoren and street
+level is at height 0. Colours are stored in the colour attribute <code>Col</code> (ground from the aerial photo, one
+wall colour and one roof colour per building). Every vertex has an integer attribute <code>building</code>: the
+number of the building it belongs to, or 0 for the ground. 6,345 buildings.</li>
+<li><b>Tree spots</b>: 4,590 loose points, one per municipal tree, with a float attribute <code>height</code> in
+metres.</li>
+<li>Two materials: <b>Map</b> (just the <code>Col</code> attribute into the Principled BSDF) and <b>Water</b>.</li>
+</ul>
+<div class=note><b>Tip:</b> the map is heavy for the viewport. While you build the nodes, turn the modifier's
+viewport display on only to check a step, or work in Solid shading.</div>
+
+<h2>How it works</h2>
+<h3>Why two circles, and not one?</h3>
+<p>Try wrapping a sheet of paper around an orange: it crumples. A sphere can't be made from a flat sheet without
+stretching or squeezing it somewhere (mathematicians proved this: Gauss' <i>Theorema Egregium</i>). The more of the
+ball one sheet has to cover, the worse it gets. Wrapping <b>one</b> circle around the <b>whole</b> ball squeezes its
+entire rim into a single point at the bottom: that bit of the map would be a smeared mess. So we use two circles,
+each covering only <b>half</b> the ball, like the two halves of a tennis ball's cover (except ours are round).</p>
+<h3>How big is the ball?</h3>
+<p>We keep every distance from the centre of a circle exactly the same: a building 300 m from the centre on the map
+is 300 m from the top of the ball, measured over the surface. That way nothing near the centre gets distorted. The rim
+of the circle has to end on the equator. Walking from the top of a ball to its equator is a quarter of the way
+around it:</p>
+<div class=math>quarter circumference = 2π<i>R</i> / 4 = π<i>R</i> / 2 = <i>r</i>  &nbsp;⇒&nbsp;
+<i>R</i> = 2<i>r</i> / π &nbsp;=&nbsp; 2 × 466 / π ≈ 296.7 m</div>
+<figure class=fig><svg class=f viewBox="0 0 778 290" width="778" height="290" xmlns="http://www.w3.org/2000/svg"><style>.f text{font:13px system-ui,sans-serif;fill:#1d2430}.f .m{font:italic 14px Georgia,serif}.f .s{font-size:11.5px;fill:#5b6575}</style><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e07a1f"/></marker></defs><circle cx="190" cy="250" r="183.9" fill="#efe7da" stroke="#1d2430" stroke-width="1.5"/><line x1="-13.9" y1="250" x2="403.9" y2="250" stroke="#7a8494" stroke-dasharray="5 4"/><text x="407.9" y="254" class=s>equator</text><line x1="190" y1="250" x2="190" y2="66.1" stroke="#1d2430" stroke-dasharray="3 3"/><text x="174" y="158" class=m>R</text><path d="M190,66.1 A183.9,183.9 0 0 1 373.9,250" fill="none" stroke="#e07a1f" stroke-width="5"/><text x="333" y="107" class=m fill="#e07a1f">π R / 2</text><line x1="190" y1="36.1" x2="478.9" y2="36.1" stroke="#e07a1f" stroke-width="5"/><text x="304" y="26.1">flat: radius <tspan class=m>r</tspan> = 466 m</text><circle cx="190" cy="66.1" r="4" fill="#1d2430"/><text x="132" y="60.1" class=s>top (centre)</text><text x="379.9" y="240" class=s>rim</text><text x="519" y="70">Lay the flat radius along the ball,</text><text x="519" y="90">from the top down to the equator.</text><text x="519" y="122" class=m>π R / 2 = r  ⇒  R = 2 r / π</text><text x="519" y="146">r = 466 m  ⇒  R ≈ 296.7 m</text></svg><figcaption>Why the ball has radius 2<i>r</i>/π: the circle's radius becomes a quarter of the ball's circumference.</figcaption></figure>
+<p><b>The price:</b> distances <i>from the centre</i> stay right, but circles <i>around</i> the centre get shorter.
+On the flat map the rim is 2π<i>r</i> ≈ 2,928 m long; on the ball it becomes the equator, 2π<i>R</i> ≈ 1,864 m.
+So near the rim everything gets squeezed sideways by a factor 2/π ≈ 0.64, and near the centre hardly at all
+(think of pressing the edge of a paper circle into a bowl: it has to pleat). That is why the most interesting part of
+the city goes in the middle of each circle: the Dom on top, the station area at the bottom. (Map makers call this
+the <i>azimuthal equidistant projection</i>, but backwards: from map to globe.)</p>
+<h3>One node group, four sliders</h3>
+<p>The top circle is centred near the Dom (<code>0, 0</code>), the bottom one 950 m to the south, around the
+station (<code>-107, -950</code>). One node group, <b>Little Planet</b>, does everything to one
+circle. Each stage is a slider from 0 to 1: <b>Cut</b>, <b>Grow</b>, <b>Curl</b> and <b>Trees</b>. Why sliders? An
+animation is just numbers changing over time. If every stage hangs on one number, animating means setting two
+keyframes per stage, and you can scrub through the whole thing and see every in-between state. The bottom circle uses
+the very same node group with a different centre, and is flipped under the top one.</p>
+<div class=steps>
+<figure><img src="img/step_1.jpg" alt="0 s: the map"><figcaption>0 s: the map</figcaption></figure>
+<figure><img src="img/step_2.jpg" alt="5 s: cut out"><figcaption>5 s: cut out</figcaption></figure>
+<figure><img src="img/step_3.jpg" alt="9 s: curling"><figcaption>9 s: curling</figcaption></figure>
+<figure><img src="img/step_4.jpg" alt="12.5 s: a ball"><figcaption>12.5 s: a ball</figcaption></figure>
+<figure><img src="img/step_5.jpg" alt="17 s: big buildings grown"><figcaption>17 s: big buildings grown</figcaption></figure>
+<figure><img src="img/step_6.jpg" alt="22 s: trees dropping in"><figcaption>22 s: trees dropping in</figcaption></figure>
+<figure><img src="img/step_7.jpg" alt="30 s: done"><figcaption>30 s: done</figcaption></figure>
+</div>
+
+<h2>0. Set up the node group</h2>
+<ol>
+<li>Open <code>utrecht_centre_flat.blend</code>. Select <b>Utrecht map</b> and rename it <b>Top half</b>.</li>
+<li>In the Geometry Nodes workspace click <b>New</b>, and rename the node group to <b>Little Planet</b>.</li>
+<li>In the side panel (<kbd>N</kbd> › Group) add these inputs:</li>
+</ol>
+<table><tr><th>Input</th><th>Type</th><th>Default</th><th>What it does</th></tr>
+<tr><td>Centre</td><td>Vector</td><td>0, 0, 0</td><td>centre of this circle on the map</td></tr>
+<tr><td>Other Centre</td><td>Vector</td><td>-107, -950, 0</td><td>centre of the other circle (to
+split the map between the two halves)</td></tr>
+<tr><td>Radius</td><td>Float (Distance)</td><td>466 m</td><td>circle radius</td></tr>
+<tr><td>Cut</td><td>Float (Factor, 0–1)</td><td>0</td><td>the map outside the circle falls away</td></tr>
+<tr><td>Curl</td><td>Float (Factor, 0–1)</td><td>0</td><td>rolls the circle around the ball</td></tr>
+<tr><td>Grow</td><td>Float (Factor, 0–1.5)</td><td>0</td><td>stretches the big buildings</td></tr>
+<tr><td>Trees</td><td>Float (Factor, 0–1)</td><td>0</td><td>drops the trees in</td></tr>
+<tr><td>Tree Spots</td><td>Object</td><td></td><td>set to <b>Tree spots</b> in the modifier</td></tr>
+<tr><td>Tree</td><td>Object</td><td></td><td>the one tree model (made in step 4)</td></tr></table>
+<p>Each step below is a frame of nodes. In each step, add an extra <b>Group Input</b> node and hide its unused
+sockets (<kbd>Ctrl</kbd>+<kbd>H</kbd>): it keeps the wires short. The tables list the nodes left to right; the
+labels in italics are optional (set them in <kbd>N</kbd> › Node › Label), they're only there so you can find your
+way back.</p>
+<div class=note><b>Two ideas you'll use all the time.</b> <b>Fields:</b> a node like <b>Position</b> isn't one
+number but "the position of whatever is being looked at". Plug it into a <b>Delete Geometry</b> set to Face, and
+every face asks the question for itself, using its own centre. <b>Vectors:</b> a point is three numbers
+(<i>x</i>, <i>y</i>, <i>z</i>); <b>Vector Math</b> does sums with all three at once, like moving or measuring.</div>
+
+<h2>1. Cut out the circle</h2>
+<h3>1a. Keep this circle's half of the map</h3>
+<p><b>Why:</b> both halves of the globe are the same mesh (step 5). If both showed the whole map, you'd see
+everything twice before the cut, flickering where the copies overlap. So each half keeps only the faces that are
+closer to <i>its own</i> centre than to the other one.</p>
+<p><b>How:</b> two <b>Vector Math › Distance</b> nodes measure, for every face, how far it is from Centre and from
+Other Centre. <b>Compare › Less Than</b> asks "is the other centre closer?" and <b>Delete Geometry</b> (Face) removes
+those faces.</p>
+<figure class=fig><svg class=f viewBox="0 0 640 410" width="640" height="410" xmlns="http://www.w3.org/2000/svg"><style>.f text{font:13px system-ui,sans-serif;fill:#1d2430}.f .m{font:italic 14px Georgia,serif}.f .s{font-size:11.5px;fill:#5b6575}</style><circle cx="150.0" cy="120.0" r="88.5" fill="#dfe8f7" stroke="#2f6fdb" stroke-width="1.5" fill-opacity=".7"/><circle cx="129.7" cy="300.5" r="88.5" fill="#dfe8f7" stroke="#2f6fdb" stroke-width="1.5" fill-opacity=".7"/><line x1="308.8" y1="229.3" x2="-29.1" y2="191.2" stroke="#e07a1f" stroke-width="2.5" stroke-dasharray="7 5"/><line x1="150.0" y1="120.0" x2="129.7" y2="300.5" stroke="#7a8494" stroke-dasharray="2 3"/><circle cx="150.0" cy="120.0" r="4.5" fill="#1d2430"/><text x="158.0" y="114.0" class=m>A</text><circle cx="129.7" cy="300.5" r="4.5" fill="#1d2430"/><text x="137.7" y="294.5" class=m>B</text><text x="200" y="208" fill="#e07a1f">halfway line</text><text x="330" y="50">Every face goes to the nearer centre:</text><text x="330" y="74" class=m>keep the face if |P − A| &lt; |P − B|</text><text x="330" y="104">All points exactly as far from A as from B</text><text x="330" y="124">lie on one straight line: halfway between</text><text x="330" y="144">A and B, at right angles to A–B.</text><text x="330" y="178">The circles (466 m) don't overlap:</text><text x="330" y="198" class=m>|A − B| = 956 m &gt; 2 × 466 m</text></svg><figcaption>Top view, to scale. The map is split along the halfway line, so before the cut the two halves together show the whole map exactly once.</figcaption></figure>
+<p>Why <b>Face</b> and not Point? On the Face domain each triangle is judged by its own middle, so a triangle is kept
+or thrown away as a whole. With Point, a triangle with corners on both sides would be lost by both halves, and you'd
+get a crack along the halfway line.</p>
+<h3>1b. Move the centre to the origin</h3>
+<p><b>Why:</b> all the maths that follows (distance from the centre, rolling around a ball) is much simpler when the
+centre of the circle is at (0, 0). <b>How:</b> <b>Transform Geometry</b> with Translation = −Centre (Vector Math ›
+Scale by −1). Moving every point by the same vector doesn't change the shape, only where it sits.</p>
+<h3>1c. Inside or outside the circle?</h3>
+<p>A point is outside when its distance from the centre is bigger than the radius. On a flat map that's Pythagoras:</p>
+<div class=math>distance = √(<i>x</i>² + <i>y</i>²) &nbsp;&gt;&nbsp; <i>r</i> &nbsp;⇒&nbsp; outside</div>
+<p>Note the missing <i>z</i>: we first multiply the position by (1, 1, 0) to <b>flatten</b> it. Otherwise the top of
+a tall building near the edge would count as further away (√(<i>x</i>² + <i>y</i>² + <i>z</i>²)) and the building
+would lose its roof while its walls stay. <b>Separate Geometry</b> (Face) splits the map into two outputs:
+<i>Selection</i> (outside) and <i>Inverted</i> (inside, which goes on to step 2).</p>
+<h3>1d. Let the outside fall</h3>
+<p>The outside drops by <i>Cut</i> × 1500 m: <i>Cut</i> = 0 is no drop, 1 is far out of view. With an <b>ease in</b>
+keyframe it starts slow and speeds up, like something falling under gravity (a falling object covers distance
+∝ <i>t</i>², so it should accelerate). When Cut reaches 1 the pieces are deleted, so they don't cost render time.</p>
+<p>Why is it also lifted by <i>R</i>? In step 3 the flat map is put at height <i>R</i>, on top of the ball (that's
+where the ball touches the sheet). The outside never goes through step 3, so it has to be lifted by the same amount,
+or it would be 297 m below the inside before it even starts falling.</p>
+<div class=diag><img src="diag/little_planet_1.svg" alt="1. Cut out the circle" width="1461" height="566"></div><div class=zoom>Scroll sideways, or <a href="diag/little_planet_1.svg" target=_blank>open the diagram on its own</a> to zoom.</div>
+<table class=nodes><tr><th>Add</th><th>Label <span class=opt>(optional)</span></th><th>Settings</th><th>Connect</th></tr>
+<tr><td><b>Position</b></td><td><i></i></td><td></td><td></td></tr>
+<tr><td><b>Vector Math: Distance</b></td><td><i>distance to Centre</i></td><td></td><td>Vector ← <i>Position (1)</i><br>Vector ← <b>Group Input</b> › Centre</td></tr>
+<tr><td><b>Vector Math: Distance</b></td><td><i>distance to Other Centre</i></td><td></td><td>Vector ← <i>Position (1)</i><br>Vector ← <b>Group Input</b> › Other Centre</td></tr>
+<tr><td><b>Position</b></td><td><i></i></td><td></td><td></td></tr>
+<tr><td><b>Compare: Less Than</b></td><td><i>other centre is closer</i></td><td>Type: Float</td><td>A ← <i>distance to Other Centre</i><br>B ← <i>distance to Centre</i></td></tr>
+<tr><td><b>Vector Math: Multiply</b></td><td><i>flatten (ignore height)</i></td><td>Vector = (1, 1, 0)</td><td>Vector ← <i>Position (2)</i></td></tr>
+<tr><td><b>Delete Geometry</b></td><td><i>keep this half</i></td><td>Domain: Face</td><td>Geometry ← <b>Group Input</b> › Geometry<br>Selection ← <i>other centre is closer</i></td></tr>
+<tr><td><b>Vector Math: Scale</b></td><td><i>minus Centre</i></td><td>Scale = -1</td><td>Vector ← <b>Group Input</b> › Centre</td></tr>
+<tr><td><b>Vector Math: Length</b></td><td><i>distance from the centre</i></td><td></td><td>Vector ← <i>flatten (ignore height)</i></td></tr>
+<tr><td><b>Math: Multiply</b></td><td><i>globe radius R = 2 x Radius / pi</i></td><td>Value = 0.63662</td><td>Value ← <b>Group Input</b> › Radius</td></tr>
+<tr><td><b>Math: Multiply</b></td><td><i>fall distance</i></td><td>Value = 1500</td><td>Value ← <b>Group Input</b> › Cut</td></tr>
+<tr><td><b>Transform Geometry</b></td><td><i>Centre to the origin</i></td><td></td><td>Geometry ← <i>keep this half</i><br>Translation ← <i>minus Centre</i></td></tr>
+<tr><td><b>Compare: Greater Than</b></td><td><i>outside the circle</i></td><td>Type: Float</td><td>A ← <i>distance from the centre</i><br>B ← <b>Group Input</b> › Radius</td></tr>
+<tr><td><b>Math: Subtract</b></td><td><i></i></td><td></td><td>Value ← <i>globe radius R = 2 x Radius / pi</i><br>Value ← <i>fall distance</i></td></tr>
+<tr><td><b>Separate Geometry</b></td><td><i>split inside / outside</i></td><td>Domain: Face</td><td>Geometry ← <i>Centre to the origin</i><br>Selection ← <i>outside the circle</i></td></tr>
+<tr><td><b>Combine XYZ</b></td><td><i>0, 0, R - fall</i></td><td>X = 0<br>Y = 0</td><td>Z ← <i>Math: Subtract</i></td></tr>
+<tr><td><b>Transform Geometry</b></td><td><i>drop the outside</i></td><td></td><td>Geometry ← <i>split inside / outside</i> › Selection<br>Translation ← <i>0, 0, R - fall</i></td></tr>
+<tr><td><b>Compare: Greater Equal</b></td><td><i>cut finished</i></td><td>Type: Float<br>B = 0.999</td><td>A ← <b>Group Input</b> › Cut</td></tr>
+<tr><td><b>Delete Geometry</b></td><td><i>remove it at the end</i></td><td>Domain: Face</td><td>Geometry ← <i>drop the outside</i><br>Selection ← <i>cut finished</i></td></tr>
+</table>
+
+<h2>2. Grow the big buildings</h2>
+<p><b>Why:</b> the globe is only 297 m in radius. A normal 12 m house is 4% of that, so seen from far away
+the city turns into a fuzzy carpet and you can't spot anything. Little-planet pictures work like a caricature: make
+what's recognisable bigger. So the tall buildings are stretched upwards, the ordinary houses are left alone.</p>
+<h3>2a. How tall is each building?</h3>
+<p>The model has an attribute <code>building</code>: the same number on every point of one building, 0 on the
+ground. <b>Field Min &amp; Max</b> with <code>building</code> as <b>Group ID</b> works like "group by" in a
+spreadsheet: for every point it gives the lowest and highest <i>z</i> of <i>its own</i> building. Then</p>
+<div class=math>height <i>H</i> = <i>z</i><sub>max</sub> − <i>z</i><sub>min</sub></div>
+<p>Why per building and not just "height above 0"? A building on a canal wharf starts several metres lower than one
+on the street. If you stretched from 0, its foot would float up into the air.</p>
+<h3>2b. The new height: a curve</h3>
+<p>A <b>Map Range</b> scales the height from 0–120 m to 0–1, the <b>Float Curve</b> bends it, and a multiply by 150
+turns it back into metres. Using a curve instead of one factor means you can draw exactly what you want:</p>
+<figure class=fig><svg class=f viewBox="0 0 470 320" width="470" height="320" xmlns="http://www.w3.org/2000/svg"><style>.f text{font:13px system-ui,sans-serif;fill:#1d2430}.f .m{font:italic 14px Georgia,serif}.f .s{font-size:11.5px;fill:#5b6575}</style><line x1="60.0" y1="260" x2="60.0" y2="265" stroke="#1d2430"/><text x="52.0" y="280" class=s>0</text><line x1="115.0" y1="260" x2="115.0" y2="265" stroke="#1d2430"/><text x="107.0" y="280" class=s>20</text><line x1="170.0" y1="260" x2="170.0" y2="265" stroke="#1d2430"/><text x="162.0" y="280" class=s>40</text><line x1="225.0" y1="260" x2="225.0" y2="265" stroke="#1d2430"/><text x="217.0" y="280" class=s>60</text><line x1="280.0" y1="260" x2="280.0" y2="265" stroke="#1d2430"/><text x="272.0" y="280" class=s>80</text><line x1="335.0" y1="260" x2="335.0" y2="265" stroke="#1d2430"/><text x="327.0" y="280" class=s>100</text><line x1="390.0" y1="260" x2="390.0" y2="265" stroke="#1d2430"/><text x="382.0" y="280" class=s>120</text><line x1="55" y1="260.0" x2="60" y2="260.0" stroke="#1d2430"/><text x="28" y="264.0" class=s>0</text><line x1="55" y1="183.3" x2="60" y2="183.3" stroke="#1d2430"/><text x="28" y="187.3" class=s>50</text><line x1="55" y1="106.7" x2="60" y2="106.7" stroke="#1d2430"/><text x="28" y="110.7" class=s>100</text><line x1="55" y1="30.0" x2="60" y2="30.0" stroke="#1d2430"/><text x="28" y="34.0" class=s>150</text><path d="M60,30 V260 H390" fill="none" stroke="#1d2430"/><text x="165" y="300">real height (m)</text><text x="12" y="18">new height (m)</text><line x1="60.0" y1="260.0" x2="390.0" y2="76.0" stroke="#7a8494" stroke-dasharray="5 4"/><text x="314" y="96" class=s>no change</text><polyline fill="none" stroke="#e07a1f" stroke-width="3" points="60.0,260.0 61.6,259.2 63.3,258.5 65.0,257.8 66.6,257.2 68.2,256.7 69.9,256.1 71.5,255.5 73.2,255.0 74.8,254.4 76.5,253.8 78.2,253.2 79.8,252.5 81.5,251.7 83.1,250.9 84.8,250.0 86.4,248.9 88.0,247.8 89.7,246.5 91.3,245.0 93.0,243.4 94.7,241.7 96.3,239.8 98.0,237.8 99.6,235.6 101.2,233.3 102.9,231.0 104.6,228.5 106.2,225.9 107.8,223.3 109.5,220.6 111.2,217.8 112.8,215.0 114.5,212.2 116.1,209.3 117.8,206.5 119.4,203.6 121.0,200.7 122.7,197.8 124.4,195.0 126.0,192.1 127.6,189.4 129.3,186.6 130.9,184.0 132.6,181.4 134.2,178.9 135.9,176.5 137.6,174.2 139.2,172.0 140.8,169.9 142.5,168.0 144.2,166.2 145.8,164.4 147.4,162.7 149.1,161.1 150.8,159.5 152.4,157.9 154.1,156.5 155.7,155.0 157.3,153.7 159.0,152.3 160.6,151.0 162.3,149.8 163.9,148.6 165.6,147.4 167.2,146.2 168.9,145.1 170.6,144.0 172.2,142.9 173.8,141.9 175.5,140.8 177.1,139.8 178.8,138.8 180.4,137.8 182.1,136.8 183.8,135.8 185.4,134.8 187.1,133.8 188.7,132.8 190.4,131.8 192.0,130.8 193.7,129.8 195.3,128.7 196.9,127.7 198.6,126.6 200.2,125.5 201.9,124.4 203.6,123.3 205.2,122.3 206.8,121.2 208.5,120.1 210.2,119.1 211.8,118.0 213.5,117.0 215.1,115.9 216.8,114.9 218.4,113.9 220.0,112.9 221.7,111.8 223.3,110.8 225.0,109.8 226.7,108.8 228.3,107.8 230.0,106.8 231.6,105.8 233.2,104.8 234.9,103.8 236.6,102.9 238.2,101.9 239.9,100.9 241.5,100.0 243.2,99.0 244.8,98.1 246.4,97.1 248.1,96.2 249.7,95.2 251.4,94.3 253.0,93.4 254.7,92.5 256.4,91.5 258.0,90.6 259.6,89.7 261.3,88.8 262.9,87.9 264.6,87.0 266.2,86.1 267.9,85.2 269.6,84.3 271.2,83.5 272.9,82.6 274.5,81.7 276.1,80.9 277.8,80.0 279.5,79.2 281.1,78.3 282.8,77.5 284.4,76.6 286.1,75.8 287.7,75.0 289.4,74.1 291.0,73.3 292.6,72.5 294.3,71.7 295.9,70.9 297.6,70.1 299.2,69.4 300.9,68.6 302.5,67.8 304.2,67.0 305.9,66.3 307.5,65.5 309.1,64.8 310.8,64.0 312.5,63.3 314.1,62.5 315.8,61.8 317.4,61.1 319.1,60.3 320.7,59.6 322.4,58.9 324.0,58.2 325.7,57.4 327.3,56.7 328.9,56.0 330.6,55.3 332.2,54.6 333.9,53.9 335.5,53.2 337.2,52.5 338.8,51.8 340.5,51.1 342.1,50.4 343.8,49.7 345.4,49.0 347.1,48.3 348.8,47.6 350.4,46.9 352.1,46.2 353.7,45.5 355.4,44.8 357.0,44.1 358.7,43.4 360.3,42.8 362.0,42.1 363.6,41.4 365.2,40.7 366.9,40.0 368.6,39.3 370.2,38.6 371.8,37.9 373.5,37.2 375.1,36.5 376.8,35.8 378.4,35.0 380.1,34.3 381.8,33.6 383.4,32.9 385.1,32.2 386.7,31.5 388.4,30.7 390.0,30.0"/><circle cx="93.0" cy="243.4" r="4.5" fill="#1d2430"/><text x="101.0" y="257.4" class=s>house 12 m → 11 m</text><circle cx="142.5" cy="168.0" r="4.5" fill="#1d2430"/><text x="150.5" y="162.0" class=s>block 30 m → 60 m</text><circle cx="368.0" cy="39.3" r="4.5" fill="#1d2430"/><text x="376.0" y="33.3" class=s>Domtoren 112 m → 144 m</text></svg><figcaption>The height curve: houses stay about the same (even a little lower), mid-rise blocks double, the tallest tower ends at 150 m. It always goes up, so a taller building stays taller.</figcaption></figure>
+<p>The one rule the curve must follow: it has to keep <b>going up</b> (mathematicians say <i>monotonic</i>). Then a
+taller building always stays taller than a lower one, and the Dom stays the tallest.</p>
+<h3>2c. Stretch like an elastic band</h3>
+<p>The stretch factor is <i>s</i> = <i>H</i><sub>new</sub> / <i>H</i> (with <i>H</i> at least 0.1 m, so we never
+divide by 0). Picture each building as an elastic band pinned at its foot: pull the top up, and every point moves up
+in proportion to its height above the foot. A point halfway up stays halfway up, so gables, spires and windows keep
+their shape, only taller:</p>
+<div class=math><i>z</i><sub>new</sub> = <i>z</i><sub>min</sub> + (<i>z</i> − <i>z</i><sub>min</sub>) · <i>s</i>
+&nbsp;&nbsp;so the offset is&nbsp;&nbsp; Δ<i>z</i> = (<i>z</i> − <i>z</i><sub>min</sub>) · (<i>s</i> − 1)</div>
+<h3>2d. The Grow slider</h3>
+<p><b>Mix</b> (Float) blends between "no change" (factor 1) and the full stretch <i>s</i>:</p>
+<div class=math>factor = 1 + <i>Grow</i> · (<i>s</i> − 1)</div>
+<p>At Grow = 0 nothing moves, at 1 the buildings have their new height. Grow may go a bit past 1 (the input allows up
+to 1.5): with a <b>Back</b> easing keyframe the towers shoot up, overshoot a little and settle, like a cartoon.
+Finally <b>Set Position</b> adds the offset (0, 0, Δ<i>z</i>), but only where <code>building</code> &gt; 0, so the
+ground stays put.</p>
+<div class=diag><img src="diag/little_planet_2.svg" alt="2. Grow the big buildings" width="2396" height="316"></div><div class=zoom>Scroll sideways, or <a href="diag/little_planet_2.svg" target=_blank>open the diagram on its own</a> to zoom.</div>
+<table class=nodes><tr><th>Add</th><th>Label <span class=opt>(optional)</span></th><th>Settings</th><th>Connect</th></tr>
+<tr><td><b>Position</b></td><td><i></i></td><td></td><td></td></tr>
+<tr><td><b>Separate XYZ</b></td><td><i></i></td><td></td><td>Vector ← <i>Position</i></td></tr>
+<tr><td><b>Named Attribute</b></td><td><i>building</i></td><td>Type: Int<br>Name = building</td><td></td></tr>
+<tr><td><b>Field Min &amp; Max</b></td><td><i>per building: bottom and top</i></td><td>Domain: Point<br>Type: Float</td><td>Value ← <i>Separate XYZ</i> › Z<br>Group ID ← <i>building</i> › Attribute</td></tr>
+<tr><td><b>Math: Subtract</b></td><td><i>building height</i></td><td></td><td>Value ← <i>per building: bottom and top</i> › Max<br>Value ← <i>per building: bottom and top</i> › Min</td></tr>
+<tr><td><b>Map Range</b></td><td><i>0..120 m -&gt; 0..1</i></td><td>Clamp: on<br>From Min = 0<br>From Max = 120<br>To Min = 0<br>To Max = 1</td><td>Value ← <i>building height</i></td></tr>
+<tr><td><b>Float Curve</b></td><td><i>height curve</i></td><td>curve points (0, 0), (0.1, 0.072), (0.25, 0.4), (0.42, 0.58), (0.67, 0.79), (1, 1)</td><td>Value ← <i>0..120 m -&gt; 0..1</i></td></tr>
+<tr><td><b>Math: Multiply</b></td><td><i>new height</i></td><td>Value = 150</td><td>Value ← <i>height curve</i></td></tr>
+<tr><td><b>Math: Maximum</b></td><td><i></i></td><td>Value = 0.1</td><td>Value ← <i>building height</i></td></tr>
+<tr><td><b>Math: Divide</b></td><td><i>stretch</i></td><td></td><td>Value ← <i>new height</i><br>Value ← <i>Math: Maximum</i></td></tr>
+<tr><td><b>Mix</b></td><td><i>1 -&gt; stretch by Grow</i></td><td>Type: Float<br>A = 1</td><td>Factor ← <b>Group Input</b> › Grow<br>B ← <i>stretch</i></td></tr>
+<tr><td><b>Math: Subtract</b></td><td><i>height above the bottom</i></td><td></td><td>Value ← <i>Separate XYZ</i> › Z<br>Value ← <i>per building: bottom and top</i> › Min</td></tr>
+<tr><td><b>Math: Subtract</b></td><td><i></i></td><td>Value = 1</td><td>Value ← <i>1 -&gt; stretch by Grow</i></td></tr>
+<tr><td><b>Math: Multiply</b></td><td><i>extra height</i></td><td></td><td>Value ← <i>height above the bottom</i><br>Value ← <i>Math: Subtract</i></td></tr>
+<tr><td><b>Combine XYZ</b></td><td><i></i></td><td>X = 0<br>Y = 0</td><td>Z ← <i>extra height</i></td></tr>
+<tr><td><b>Compare: Greater Than</b></td><td><i>is a building</i></td><td>Type: Int<br>B = 0</td><td>A ← <i>building</i> › Attribute</td></tr>
+<tr><td><b>Set Position</b></td><td><i>stretch upwards</i></td><td></td><td>Geometry ← <i>split inside / outside</i> › Inverted <span class=from>(from 1.)</span><br>Selection ← <i>is a building</i><br>Offset ← <i>Combine XYZ</i></td></tr>
+</table>
+
+<h2>3. Curl around a ball</h2>
+<p>This is the fun part. Put a sheet of paper flat on top of a ball and press it down around the ball: the middle
+stays where it is, the edges curl down. We want that as an animation, so the sheet must be able to be <i>half</i>
+curled too. The trick: a half-curled sheet is a sheet wrapped around a <b>bigger</b> ball.</p>
+<figure class=fig><svg class=f viewBox="0 0 772 267" width="772" height="267" xmlns="http://www.w3.org/2000/svg"><style>.f text{font:13px system-ui,sans-serif;fill:#1d2430}.f .m{font:italic 14px Georgia,serif}.f .s{font-size:11.5px;fill:#5b6575}</style><defs><marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2430"/></marker></defs><circle cx="60.0" cy="224.3" r="154.3" fill="#efe7da" stroke="#1d2430" stroke-width="1"/><polyline fill="none" stroke="#9aa3b2" stroke-width="4" points="60.0,70.0 64.0,70.0 68.1,70.0 72.1,70.0 76.2,70.0 80.2,70.0 84.2,70.0 88.3,70.0 92.3,70.0 96.3,70.0 100.4,70.0 104.4,70.0 108.5,70.0 112.5,70.0 116.5,70.0 120.6,70.0 124.6,70.0 128.7,70.0 132.7,70.0 136.7,70.0 140.8,70.0 144.8,70.0 148.9,70.0 152.9,70.0 156.9,70.0 161.0,70.0 165.0,70.0 169.0,70.0 173.1,70.0 177.1,70.0 181.2,70.0 185.2,70.0 189.2,70.0 193.3,70.0 197.3,70.0 201.4,70.0 205.4,70.0 209.4,70.0 213.5,70.0 217.5,70.0 221.5,70.0 225.6,70.0 229.6,70.0 233.7,70.0 237.7,70.0 241.7,70.0 245.8,70.0 249.8,70.0 253.9,70.0 257.9,70.0 261.9,70.0 266.0,70.0 270.0,70.0 274.0,70.0 278.1,70.0 282.1,70.0 286.2,70.0 290.2,70.0 294.2,70.0 298.3,70.0 302.3,70.0"/><circle cx="216.0" cy="70.0" r="4.5" fill="#9aa3b2" stroke="#fff"/><text x="310.3" y="74.0" fill="#9aa3b2">c = 0</text><polyline fill="none" stroke="#7aa7e8" stroke-width="2.5" points="60.0,70.0 64.0,70.0 68.1,70.1 72.1,70.2 76.2,70.3 80.2,70.4 84.2,70.6 88.3,70.9 92.3,71.1 96.3,71.4 100.3,71.7 104.4,72.1 108.4,72.5 112.4,72.9 116.4,73.4 120.4,73.9 124.4,74.5 128.4,75.0 132.4,75.6 136.4,76.3 140.4,77.0 144.3,77.7 148.3,78.4 152.3,79.2 156.2,80.0 160.2,80.9 164.1,81.7 168.1,82.7 172.0,83.6 175.9,84.6 179.8,85.6 183.7,86.7 187.6,87.8 191.5,88.9 195.3,90.0 199.2,91.2 203.1,92.4 206.9,93.7 210.7,95.0 214.5,96.3 218.4,97.6 222.1,99.0 225.9,100.4 229.7,101.9 233.5,103.4 237.2,104.9 240.9,106.4 244.6,108.0 248.3,109.6 252.0,111.3 255.7,112.9 259.4,114.6 263.0,116.4 266.6,118.2 270.3,120.0 273.9,121.8 277.4,123.7 281.0,125.5 284.6,127.5 288.1,129.4 291.6,131.4"/><circle cx="213.1" cy="95.8" r="4.5" fill="#7aa7e8" stroke="#fff"/><text x="299.6" y="135.4" fill="#7aa7e8">c = 0.33</text><polyline fill="none" stroke="#2f6fdb" stroke-width="2.5" points="60.0,70.0 64.0,70.0 68.1,70.1 72.1,70.3 76.1,70.6 80.2,70.9 84.2,71.3 88.2,71.7 92.2,72.2 96.2,72.8 100.2,73.5 104.2,74.2 108.1,75.0 112.1,75.9 116.0,76.8 119.9,77.8 123.8,78.9 127.7,80.0 131.5,81.2 135.4,82.5 139.2,83.8 143.0,85.2 146.7,86.7 150.5,88.2 154.2,89.8 157.9,91.5 161.5,93.2 165.1,95.0 168.7,96.8 172.3,98.7 175.8,100.7 179.3,102.7 182.8,104.8 186.2,107.0 189.6,109.2 192.9,111.5 196.2,113.8 199.5,116.2 202.7,118.6 205.9,121.1 209.0,123.6 212.1,126.2 215.1,128.9 218.1,131.6 221.1,134.4 224.0,137.2 226.8,140.0 229.6,142.9 232.4,145.9 235.1,148.9 237.7,151.9 240.3,155.0 242.9,158.2 245.4,161.3 247.8,164.6 250.2,167.8 252.5,171.1 254.8,174.5 257.0,177.9 259.1,181.3 261.2,184.8"/><circle cx="204.7" cy="120.2" r="4.5" fill="#2f6fdb" stroke="#fff"/><text x="269.2" y="188.8" fill="#2f6fdb">c = 0.66</text><polyline fill="none" stroke="#e07a1f" stroke-width="4" points="60.0,70.0 64.0,70.1 68.1,70.2 72.1,70.5 76.1,70.8 80.1,71.3 84.1,71.9 88.1,72.6 92.1,73.4 96.0,74.3 99.9,75.3 103.8,76.4 107.7,77.6 111.5,78.8 115.3,80.2 119.0,81.7 122.7,83.3 126.4,85.0 130.0,86.8 133.6,88.7 137.1,90.7 140.6,92.7 144.0,94.9 147.4,97.1 150.7,99.5 153.9,101.9 157.1,104.4 160.2,107.0 163.2,109.6 166.2,112.4 169.1,115.2 171.9,118.1 174.6,121.0 177.3,124.1 179.9,127.2 182.4,130.4 184.8,133.6 187.1,136.9 189.4,140.2 191.5,143.7 193.6,147.1 195.6,150.7 197.5,154.2 199.2,157.9 200.9,161.5 202.5,165.2 204.0,169.0 205.4,172.8 206.7,176.6 207.9,180.5 209.0,184.3 210.0,188.3 210.9,192.2 211.7,196.2 212.4,200.1 212.9,204.1 213.4,208.1 213.8,212.2 214.1,216.2 214.2,220.2 214.3,224.3"/><circle cx="190.7" cy="142.4" r="4.5" fill="#e07a1f" stroke="#fff"/><text x="222.3" y="228.3" fill="#e07a1f">c = 1</text><path d="M54.0,378.5 h12 M60.0,372.5 v12" stroke="#7a8494" stroke-width="1.5"/><text x="66.0" y="240.3" class=s>centre at c = 1</text><line x1="60.0" y1="224.3" x2="60.0" y2="70.0" stroke="#1d2430" stroke-dasharray="3 3"/><text x="44.0" y="147.1" class=m>R</text><text x="372" y="40">The same point (dot), 300 m from the centre,</text><text x="372" y="60">for four values of Curl <tspan class=m>c</tspan>. Its distance</text><text x="372" y="80">along the sheet stays 300 m: the sheet bends</text><text x="372" y="100">but never stretches along the radius.</text><text x="372" y="136" class=m>ball radius  ρ = R / c</text><text x="372" y="160" class=m>angle  θ = d / ρ   (arc = radius × angle)</text><text x="372" y="184" class=m>ball centre  (0, 0, R − ρ)</text><text x="372" y="208" class=m>point  = centre + (ρ + h)·(sin θ cos φ, sin θ sin φ, cos θ)</text><text x="372" y="240">At c = 1 the rim (d = r) reaches θ = r / R = 90°:</text><text x="372" y="260">exactly the equator.</text></svg><figcaption>Side view of the right half of a circle, to scale: Curl rolls the flat sheet onto smaller and smaller balls that all touch it at the top, until the ball is the globe.</figcaption></figure>
+<h3>3a. A ball for every value of Curl</h3>
+<p>For Curl = <i>c</i> we use a ball of radius ρ = <i>R</i> / <i>c</i>, placed so that it touches the sheet at the
+centre, at height <i>R</i>. So its centre is at (0, 0, <i>R</i> − ρ).</p>
+<ul><li><i>c</i> = 1: ρ = <i>R</i>, centre (0, 0, 0). That's our globe.</li>
+<li><i>c</i> = 0.5: a ball twice as big, centre 297 m below the origin. The sheet is a shallow bowl.</li>
+<li><i>c</i> → 0: the ball becomes huge, its surface is practically flat. That's the flat map.</li></ul>
+<p>(We can't divide by 0, so a <b>Maximum</b> node keeps <i>c</i> at least 0.001. That ball has a radius of
+297 km; at the rim the sheet then sags by <i>d</i>²/2ρ ≈ 0.4 m, which you'll never see.)</p>
+<h3>3b. Where does a point end up?</h3>
+<p>The sheet doesn't stretch along the radius: a point that was <i>d</i> metres from the centre is still <i>d</i>
+metres from the top, measured over the ball. On a circle, <b>arc length = radius × angle</b> (with the angle in
+radians: that's the definition of a radian). So the point has gone around the ball by the angle</p>
+<div class=math>θ = <i>d</i> / ρ = <i>d</i> · <i>c</i> / <i>R</i></div>
+<p>At <i>c</i> = 1 the rim (<i>d</i> = <i>r</i>) gets θ = <i>r</i>/<i>R</i> = π/2 = 90°: it lands exactly on the
+equator, which is where we wanted it.</p>
+<h3>3c. Rolling = rotating</h3>
+<p>Instead of computing sines and cosines ourselves, we let <b>Vector Rotate</b> do the work. Think of one point:</p>
+<ol><li>Start with the point straight above the ball's centre, at the top: (0, 0, <i>R</i> + <i>h</i>), where
+<i>h</i> is its height (a roof is higher than the street). Its distance to the ball's centre is ρ + <i>h</i>.</li>
+<li>Rotate it about the ball's centre by θ, around a <b>sideways axis</b>, so it tips over towards where it was on
+the map.</li></ol>
+<p>The sideways axis is the <b>cross product</b> (0, 0, 1) × (<i>x</i>, <i>y</i>, 0): a vector at right angles to
+both "up" and "outwards". Rotating around it (right-hand rule: thumb along the axis, fingers curl the way it turns)
+tips "up" towards "outwards". Written out, the result is</p>
+<div class=math>point = (0, 0, <i>R</i> − ρ) + (ρ + <i>h</i>) · (sin θ cos φ, &nbsp;sin θ sin φ, &nbsp;cos θ)</div>
+<p>where φ is the compass direction of the point on the map. The height <i>h</i> is added along the line from the
+ball's centre, so every building keeps standing straight up out of the ball, like the hairs on a hedgehog.</p>
+<p>Make a separate node group <b>Curl</b> (inputs: Geometry, <b>Curl</b> 0–1, <b>Globe Radius</b>) for this: the
+trees in step 4 need exactly the same treatment, and a group can be used twice.</p>
+<div class=diag><img src="diag/curl.svg" alt="Curl" width="1461" height="463"></div><div class=zoom>Scroll sideways, or <a href="diag/curl.svg" target=_blank>open the diagram on its own</a> to zoom.</div>
+<table class=nodes><tr><th>Add</th><th>Label <span class=opt>(optional)</span></th><th>Settings</th><th>Connect</th></tr>
+<tr><td><b>Position</b></td><td><i></i></td><td></td><td></td></tr>
+<tr><td><b>Separate XYZ</b></td><td><i></i></td><td></td><td>Vector ← <i>Position</i></td></tr>
+<tr><td><b>Math: Maximum</b></td><td><i>curl (never 0)</i></td><td>Value = 0.001</td><td>Value ← <b>Group Input</b> › Curl</td></tr>
+<tr><td><b>Combine XYZ</b></td><td><i>x, y, 0</i></td><td>Z = 0</td><td>X ← <i>Separate XYZ</i> › X<br>Y ← <i>Separate XYZ</i> › Y</td></tr>
+<tr><td><b>Math: Divide</b></td><td><i>ball radius = R / curl</i></td><td></td><td>Value ← <b>Group Input</b> › Globe Radius<br>Value ← <i>curl (never 0)</i></td></tr>
+<tr><td><b>Vector Math: Length</b></td><td><i>distance from the centre</i></td><td></td><td>Vector ← <i>x, y, 0</i></td></tr>
+<tr><td><b>Math: Subtract</b></td><td><i>pivot height = R - ball radius</i></td><td></td><td>Value ← <b>Group Input</b> › Globe Radius<br>Value ← <i>ball radius = R / curl</i></td></tr>
+<tr><td><b>Math: Add</b></td><td><i>R + height</i></td><td></td><td>Value ← <b>Group Input</b> › Globe Radius<br>Value ← <i>Separate XYZ</i> › Z</td></tr>
+<tr><td><b>Vector Math: Cross Product</b></td><td><i>turn axis (sideways)</i></td><td>Vector = (0, 0, 1)</td><td>Vector ← <i>x, y, 0</i></td></tr>
+<tr><td><b>Math: Divide</b></td><td><i>angle = distance / ball radius</i></td><td></td><td>Value ← <i>distance from the centre</i><br>Value ← <i>ball radius = R / curl</i></td></tr>
+<tr><td><b>Combine XYZ</b></td><td><i>pivot</i></td><td>X = 0<br>Y = 0</td><td>Z ← <i>pivot height = R - ball radius</i></td></tr>
+<tr><td><b>Combine XYZ</b></td><td><i>start: above the pivot</i></td><td>X = 0<br>Y = 0</td><td>Z ← <i>R + height</i></td></tr>
+<tr><td><b>Vector Rotate</b></td><td><i>roll</i></td><td>Type: Axis Angle</td><td>Vector ← <i>start: above the pivot</i><br>Center ← <i>pivot</i><br>Axis ← <i>turn axis (sideways)</i><br>Angle ← <i>angle = distance / ball radius</i></td></tr>
+<tr><td><b>Set Position</b></td><td><i></i></td><td></td><td>Geometry ← <b>Group Input</b> › Geometry<br>Position ← <i>roll</i></td></tr>
+<tr><td><b>Group Output</b></td><td></td><td></td><td>Geometry ← <i>Set Position</i></td></tr>
+</table>
+<p>Back in <b>Little Planet</b>, add the Curl group after step 2. Its Globe Radius comes from step 1: <i>R</i> =
+<i>Radius</i> × 2/π (= × 0.6366).</p>
+<table class=nodes><tr><th>Add</th><th>Label <span class=opt>(optional)</span></th><th>Settings</th><th>Connect</th></tr>
+<tr><td><b>Group: Curl</b></td><td><i>Curl</i></td><td>the <b>Curl</b> group</td><td>Geometry ← <i>stretch upwards</i> › Geometry <span class=from>(from 2.)</span><br>Curl ← <b>Group Input</b> › Curl<br>Globe Radius ← <i>globe radius R = 2 x Radius / pi</i> › Value <span class=from>(from 1.)</span></td></tr>
+</table>
+
+<h2>4. Drop in the trees</h2>
+<h3>4a. One tree, used 4,590 times</h3>
+<p>Make the tree first: an <b>Ico Sphere</b> (subdivisions 1, radius 0.36 m, at height 0.62 m, a bit flattened)
+for the crown and a 6-sided <b>Cylinder</b> (radius 0.045 m, 0.34 m tall) for the trunk, joined into one object
+called <b>Tree</b>, 1 m tall with its foot at the origin. A height of exactly 1 m makes scaling easy: scale it by 8
+and it's an 8 m tree. Its leaf material uses <b>Object Info › Random</b> into a <b>Color Ramp</b> between two
+greens, so every tree gets its own shade. Hide the object somewhere (the finished file puts it inside the core
+ball).</p>
+<p><b>Instance on Points</b> doesn't copy the tree 4,590 times; it stores the tree once plus 4,590 positions, turns
+and sizes. That's far lighter and faster (this is what <i>instancing</i> means).</p>
+<h3>4b. Same path as the map</h3>
+<p>The tree spots go through exactly the same steps as the map: centre to the origin, keep only the spots inside the
+circle, Curl. That's why Curl is a group: if the trees used a slightly different formula, they'd float above or sink
+into the ground. (The two circles don't overlap, so "inside my circle" already means "my half".)</p>
+<h3>4c. Every tree its own moment</h3>
+<p>If all trees fell at once it would look like rain. So each tree gets a random start time <i>t</i><sub>0</sub>
+between 0 and 0.75 (<b>Random Value</b>, which is different for every point but the same every frame), and takes
+0.25 to land. Its own progress is</p>
+<div class=math><i>p</i> = (<i>Trees</i> − <i>t</i><sub>0</sub>) / 0.25 &nbsp;&nbsp;clamped to 0…1</div>
+<p>which is exactly what <b>Map Range</b> with Clamp does (From Min = <i>t</i><sub>0</sub>, From Max =
+<i>t</i><sub>0</sub> + 0.25). The latest tree starts at 0.75 and lands at 0.75 + 0.25 = 1, so at Trees = 1 every
+tree is down.</p>
+<h3>4d. The bounce</h3>
+<p>A <b>Float Curve</b> turns progress <i>p</i> into "how far it has come down" <i>b</i>, from 0 to 1, with a few
+bumps: the height above the ground is 250 m × (1 − <i>b</i>).</p>
+<figure class=fig><svg class=f viewBox="0 0 500 280" width="500" height="280" xmlns="http://www.w3.org/2000/svg"><style>.f text{font:13px system-ui,sans-serif;fill:#1d2430}.f .m{font:italic 14px Georgia,serif}.f .s{font-size:11.5px;fill:#5b6575}</style><path d="M60,30 V210 H450" fill="none" stroke="#1d2430"/><rect x="60" y="210" width="380" height="10" fill="#c9b99a"/><polyline fill="none" stroke="#4c8a2e" stroke-width="3" points="60.0,40.0 66.8,40.4 73.7,41.7 80.5,43.8 87.4,46.8 94.2,50.6 101.0,55.3 107.9,60.8 114.7,67.2 121.6,74.4 128.4,82.5 135.2,91.4 142.1,101.2 148.9,111.8 155.8,123.3 162.6,135.6 169.4,148.8 176.3,162.8 183.1,177.7 190.0,193.4 196.8,210.0 196.8,210.0 200.2,206.7 203.6,203.5 207.1,200.6 210.5,197.8 213.9,195.1 217.3,192.7 220.7,190.4 224.2,188.2 227.6,186.3 231.0,184.5 234.4,182.9 237.8,181.4 241.3,180.2 244.7,179.1 248.1,178.1 251.5,177.4 254.9,176.8 258.4,176.3 261.8,176.1 265.2,176.0 265.2,176.0 268.6,176.1 272.0,176.3 275.5,176.8 278.9,177.4 282.3,178.1 285.7,179.1 289.1,180.2 292.6,181.4 296.0,182.9 299.4,184.5 302.8,186.3 306.2,188.2 309.7,190.4 313.1,192.7 316.5,195.1 319.9,197.8 323.3,200.6 326.8,203.5 330.2,206.7 333.6,210.0 333.6,210.0 335.5,208.8 337.4,207.7 339.3,206.7 341.2,205.7 343.1,204.8 345.0,203.9 346.9,203.1 348.8,202.4 350.7,201.7 352.6,201.1 354.5,200.5 356.4,200.0 358.3,199.6 360.2,199.2 362.1,198.8 364.0,198.6 365.9,198.4 367.8,198.2 369.7,198.1 371.6,198.1 371.6,198.1 373.3,198.1 375.0,198.2 376.7,198.4 378.4,198.6 380.2,198.8 381.9,199.2 383.6,199.6 385.3,200.0 387.0,200.5 388.7,201.1 390.4,201.7 392.1,202.4 393.8,203.1 395.5,203.9 397.2,204.8 399.0,205.7 400.7,206.7 402.4,207.7 404.1,208.8 405.8,210.0 405.8,210.0 406.8,209.7 407.7,209.4 408.6,209.1 409.6,208.8 410.6,208.5 411.5,208.3 412.4,208.0 413.4,207.8 414.4,207.6 415.3,207.4 416.2,207.3 417.2,207.1 418.1,207.0 419.1,206.9 420.1,206.8 421.0,206.7 421.9,206.7 422.9,206.6 423.9,206.6 424.8,206.6 424.8,206.6 425.6,206.6 426.3,206.6 427.1,206.7 427.8,206.7 428.6,206.8 429.4,206.9 430.1,207.0 430.9,207.1 431.6,207.3 432.4,207.4 433.2,207.6 433.9,207.8 434.7,208.0 435.4,208.3 436.2,208.5 437.0,208.8 437.7,209.1 438.5,209.4 439.2,209.7 440.0,210.0"/><text x="52.0" y="236" class=s>0</text><text x="147.0" y="236" class=s>0.25</text><text x="242.0" y="236" class=s>0.5</text><text x="337.0" y="236" class=s>0.75</text><text x="432.0" y="236" class=s>1</text><text x="26" y="214.0" class=s>0</text><text x="26" y="129.0" class=s>125</text><text x="26" y="44.0" class=s>250</text><text x="170" y="254">this tree's progress <tspan class=m>p</tspan></text><text x="10" y="22">height above the ground (m)</text><text x="235" y="168" class=s>50 m hop</text></svg><figcaption>One tree's fall: down from 250 m, hit the ground, a hop of 50 m, a smaller hop, a tiny one, done. Each hop is lower because a real bounce loses energy.</figcaption></figure>
+<p>Why does it look right? A real bouncing ball loses part of its energy at every impact, so each hop is lower and
+shorter than the one before. Exaggerate that a little and you get the cartoon "boing".</p>
+<h3>4e. Which way is up?</h3>
+<figure class=fig><svg class=f viewBox="0 0 640 300" width="640" height="300" xmlns="http://www.w3.org/2000/svg"><style>.f text{font:13px system-ui,sans-serif;fill:#1d2430}.f .m{font:italic 14px Georgia,serif}.f .s{font-size:11.5px;fill:#5b6575}</style><defs><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4c8a2e"/></marker></defs><defs><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7a8494"/></marker></defs><circle cx="170" cy="170" r="110" fill="#efe7da" stroke="#1d2430"/><circle cx="170" cy="170" r="3" fill="#1d2430"/><text x="176" y="186" class=s>centre (0, 0, 0)</text><line x1="61.7" y1="150.9" x2="28.2" y2="145.0" stroke="#4c8a2e" stroke-width="2.5" marker-end="url(#ag)"/><circle cx="49.9" cy="148.8" r="7" fill="#4c8a2e"/><line x1="170.0" y1="170.0" x2="61.7" y2="150.9" stroke="#7a8494" stroke-dasharray="2 4"/><line x1="88.3" y1="96.4" x2="63.0" y2="73.6" stroke="#4c8a2e" stroke-width="2.5" marker-end="url(#ag)"/><circle cx="79.3" cy="88.4" r="7" fill="#4c8a2e"/><line x1="170.0" y1="170.0" x2="88.3" y2="96.4" stroke="#7a8494" stroke-dasharray="2 4"/><line x1="139.7" y1="64.3" x2="130.3" y2="31.6" stroke="#4c8a2e" stroke-width="2.5" marker-end="url(#ag)"/><circle cx="136.4" cy="52.7" r="7" fill="#4c8a2e"/><line x1="170.0" y1="170.0" x2="139.7" y2="64.3" stroke="#7a8494" stroke-dasharray="2 4"/><line x1="200.3" y1="64.3" x2="209.7" y2="31.6" stroke="#4c8a2e" stroke-width="2.5" marker-end="url(#ag)"/><circle cx="203.6" cy="52.7" r="7" fill="#4c8a2e"/><line x1="170.0" y1="170.0" x2="200.3" y2="64.3" stroke="#7a8494" stroke-dasharray="2 4"/><line x1="251.7" y1="96.4" x2="277.0" y2="73.6" stroke="#4c8a2e" stroke-width="2.5" marker-end="url(#ag)"/><circle cx="260.7" cy="88.4" r="7" fill="#4c8a2e"/><line x1="170.0" y1="170.0" x2="251.7" y2="96.4" stroke="#7a8494" stroke-dasharray="2 4"/><line x1="278.3" y1="150.9" x2="311.8" y2="145.0" stroke="#4c8a2e" stroke-width="2.5" marker-end="url(#ag)"/><circle cx="290.1" cy="148.8" r="7" fill="#4c8a2e"/><line x1="170.0" y1="170.0" x2="278.3" y2="150.9" stroke="#7a8494" stroke-dasharray="2 4"/><text x="340" y="90">On a ball "up" is different everywhere:</text><text x="340" y="112">it points away from the centre.</text><text x="340" y="146" class=m>up = P / |P|   (Normalize)</text><text x="340" y="180">Trees fall along it and stand along it,</text><text x="340" y="200">so none of them leans over.</text></svg><figcaption>Every tree gets its own "up": the direction from the ball's centre to the tree.</figcaption></figure>
+<p>On the globe (Curl = 1) the ball's centre is the origin, so "up" at a tree is just its own position made one unit
+long: <b>Vector Math › Normalize</b>. The tree is lifted along that direction (<b>Set Position</b>, Offset = up ×
+height above the ground), and <b>Align Rotation to Vector</b> turns the tree's Z axis to point along it. That's why
+the trees in the south hang "upside down" when you look at the bottom of the globe, and why that looks right.</p>
+<h3>4f. Size</h3>
+<p>The scale is the tree's real height × 1.4 (trees get a little bonus, like the towers in step 2), times 0 until
+its turn comes (<b>Compare</b> <i>p</i> &gt; 0). Without that, every waiting tree would hang in the sky at 250 m.</p>
+<div class=diag><img src="diag/little_planet_4.svg" alt="4. Drop in the trees" width="1647" height="534"></div><div class=zoom>Scroll sideways, or <a href="diag/little_planet_4.svg" target=_blank>open the diagram on its own</a> to zoom.</div>
+<table class=nodes><tr><th>Add</th><th>Label <span class=opt>(optional)</span></th><th>Settings</th><th>Connect</th></tr>
+<tr><td><b>Random Value</b></td><td><i>start</i></td><td>Type: Float<br>Min = 0<br>Max = 0.75<br>Seed = 7</td><td></td></tr>
+<tr><td><b>Position</b></td><td><i></i></td><td></td><td></td></tr>
+<tr><td><b>Math: Add</b></td><td><i></i></td><td>Value = 0.25</td><td>Value ← <i>start</i></td></tr>
+<tr><td><b>Vector Math: Multiply</b></td><td><i></i></td><td>Vector = (1, 1, 0)</td><td>Vector ← <i>Position (1)</i></td></tr>
+<tr><td><b>Map Range</b></td><td><i>this tree&#x27;s progress</i></td><td>Clamp: on<br>To Min = 0<br>To Max = 1</td><td>Value ← <b>Group Input</b> › Trees<br>From Min ← <i>start</i><br>From Max ← <i>Math: Add</i></td></tr>
+<tr><td><b>Object Info</b></td><td><i>Tree Spots</i></td><td>Original</td><td>Object ← <b>Group Input</b> › Tree Spots</td></tr>
+<tr><td><b>Vector Math: Length</b></td><td><i></i></td><td></td><td>Vector ← <i>Vector Math: Multiply</i></td></tr>
+<tr><td><b>Float Curve</b></td><td><i>bounce</i></td><td>curve points (0, 0), (0.36, 1), (0.54, 0.8), (0.72, 1), (0.82, 0.93), (0.91, 1), (0.96, 0.98), (1, 1)</td><td>Value ← <i>this tree&#x27;s progress</i></td></tr>
+<tr><td><b>Transform Geometry</b></td><td><i>Centre to the origin</i></td><td></td><td>Geometry ← <i>Tree Spots</i> › Geometry<br>Translation ← <i>minus Centre</i> › Vector <span class=from>(from 1.)</span></td></tr>
+<tr><td><b>Compare: Greater Than</b></td><td><i>outside the circle</i></td><td>Type: Float</td><td>A ← <i>Vector Math: Length</i><br>B ← <b>Group Input</b> › Radius</td></tr>
+<tr><td><b>Math: Subtract</b></td><td><i></i></td><td>Value = 1</td><td>Value ← <i>bounce</i></td></tr>
+<tr><td><b>Position</b></td><td><i></i></td><td></td><td></td></tr>
+<tr><td><b>Delete Geometry</b></td><td><i>only trees inside</i></td><td>Domain: Point</td><td>Geometry ← <i>Centre to the origin</i><br>Selection ← <i>outside the circle</i></td></tr>
+<tr><td><b>Math: Multiply</b></td><td><i>height above the ground</i></td><td>Value = 250</td><td>Value ← <i>Math: Subtract</i></td></tr>
+<tr><td><b>Vector Math: Normalize</b></td><td><i>up (away from the ball&#x27;s centre)</i></td><td></td><td>Vector ← <i>Position (2)</i></td></tr>
+<tr><td><b>Named Attribute</b></td><td><i>height</i></td><td>Type: Float<br>Name = height</td><td></td></tr>
+<tr><td><b>Group: Curl</b></td><td><i>Curl</i></td><td>the <b>Curl</b> group</td><td>Geometry ← <i>only trees inside</i><br>Curl ← <b>Group Input</b> › Curl<br>Globe Radius ← <i>globe radius R = 2 x Radius / pi</i> › Value <span class=from>(from 1.)</span></td></tr>
+<tr><td><b>Vector Math: Scale</b></td><td><i></i></td><td></td><td>Vector ← <i>up (away from the ball&#x27;s centre)</i><br>Scale ← <i>height above the ground</i></td></tr>
+<tr><td><b>Compare: Greater Than</b></td><td><i>started</i></td><td>Type: Float<br>B = 0</td><td>A ← <i>this tree&#x27;s progress</i></td></tr>
+<tr><td><b>Math: Multiply</b></td><td><i>tree size</i></td><td>Value = 1.4</td><td>Value ← <i>height</i> › Attribute</td></tr>
+<tr><td><b>Set Position</b></td><td><i>lift</i></td><td></td><td>Geometry ← <i>Curl</i><br>Offset ← <i>Vector Math: Scale</i></td></tr>
+<tr><td><b>Math: Multiply</b></td><td><i></i></td><td></td><td>Value ← <i>tree size</i><br>Value ← <i>started</i></td></tr>
+<tr><td><b>Align Rotation to Vector</b></td><td><i>stand upright</i></td><td>Axis: Z</td><td>Vector ← <i>up (away from the ball&#x27;s centre)</i></td></tr>
+<tr><td><b>Object Info</b></td><td><i>Tree</i></td><td>Original</td><td>Object ← <b>Group Input</b> › Tree</td></tr>
+<tr><td><b>Instance on Points</b></td><td><i>place trees</i></td><td></td><td>Points ← <i>lift</i><br>Instance ← <i>Tree</i> › Geometry<br>Rotation ← <i>stand upright</i><br>Scale ← <i>Math: Multiply</i></td></tr>
+</table>
+<p>Finally a <b>Join Geometry</b> gets the falling outside (step 1), the curled map (step 3) and the trees, and goes
+into the <b>Group Output</b>.</p>
+
+<h2>5. The bottom half, the core and the spin</h2>
+<ol>
+<li>Add an <b>Empty</b> (Sphere) called <b>Globe</b> at the origin and parent <b>Top half</b> to it. This is what
+spins. Turning the parent turns everything attached to it, so the halves, the core and the trees spin as one
+planet.</li>
+<li>Select Top half and press <kbd>Alt</kbd>+<kbd>D</kbd>: a <b>linked duplicate</b>, which shares the same mesh
+(no extra memory, and a change to the map shows up in both) but has its own modifier settings. Call it
+<b>Bottom half</b>. In its modifier swap the centres: Centre = <code>-107, -950, 0</code>,
+Other Centre = <code>0, 0, 0</code>.</li>
+<li>Set its location to <code>-107, -950, 0</code>. The modifier moved its centre to the
+origin, so this puts it back where it belongs: before the cut, the two halves together look like the original
+map.</li>
+<li><b>Important:</b> set <b>Rotation Mode</b> of both halves to <b>XYZ Euler</b> (Object properties ›
+Transform). The imported map uses quaternions, and then a keyframed X rotation does nothing.</li>
+<li>Add a <b>UV Sphere</b> called <b>Core</b>, radius 288.7 m, smooth shading, a brown "soil" material,
+parented to Globe.</li>
+</ol>
+<h3>Why rotate the bottom half, and not mirror it?</h3>
+<p>To get the bottom half under the ball, we turn it 180° around the X axis (left to right):
+(<i>x</i>, <i>y</i>, <i>z</i>) → (<i>x</i>, −<i>y</i>, −<i>z</i>). The top becomes the bottom. Turning it over
+like this keeps the map the right way round when you look at it from below. Mirroring (scale Z by −1) would put it
+in the same place, but east and west would be swapped.</p>
+<figure class=fig><svg class=f viewBox="0 0 680 175" width="680" height="175" xmlns="http://www.w3.org/2000/svg"><style>.f text{font:13px system-ui,sans-serif;fill:#1d2430}.f .m{font:italic 14px Georgia,serif}.f .s{font-size:11.5px;fill:#5b6575}</style><g transform="translate(80,70)"><rect x="-55" y="-40" width="110" height="80" rx="6" fill="#dfe8f7" stroke="#2f6fdb"/><g transform=""><text x="0" y="12" text-anchor="middle" style="font:bold 40px Georgia,serif;fill:#1d2430">Ut</text></g></g><text x="25" y="132">the map</text><text x="25" y="150" class=s>seen from above</text><g transform="translate(295,70)"><rect x="-55" y="-40" width="110" height="80" rx="6" fill="#dfe8f7" stroke="#2f6fdb"/><g transform="rotate(180)"><text x="0" y="12" text-anchor="middle" style="font:bold 40px Georgia,serif;fill:#1d2430">Ut</text></g></g><text x="240" y="132">turned over (180°)</text><text x="240" y="150" class=s>upside down, not mirrored</text><g transform="translate(510,70)"><rect x="-55" y="-40" width="110" height="80" rx="6" fill="#dfe8f7" stroke="#2f6fdb"/><g transform="scale(-1,1)"><text x="0" y="12" text-anchor="middle" style="font:bold 40px Georgia,serif;fill:#1d2430">Ut</text></g></g><text x="455" y="132">mirrored</text><text x="455" y="150" class=s>wrong way round</text></svg><figcaption>Why the bottom half is <b>rotated</b> 180° and not mirrored. Turn a coin over and look at it from the other side: the picture is upside down, but tilt your head and it reads fine. A mirror swaps east and west, and no head tilt fixes that.</figcaption></figure>
+<h3>Why the core, and why 8 m smaller?</h3>
+<p>Where the two rims meet at the equator their triangles never line up perfectly, so there are small gaps. The core
+fills them. It has to sit a bit below street level, because the canals in Utrecht's centre are deep: the water is
+about 3 m below the street and the wharfs are even lower. With a core of exactly <i>R</i> the soil would poke up
+through the canals.</p>
+<h2>6. Animate</h2>
+<p>24 fps, frames 1–720 (30 seconds). Hover over a slider in the modifier panel and press <kbd>I</kbd> to set a
+keyframe. To change the easing of a key: Graph Editor › <kbd>T</kbd> (Interpolation) and <kbd>Ctrl</kbd>+<kbd>E</kbd>
+(Easing).</p>
+<table><tr><th>What</th><th>From</th><th>To</th><th>Easing</th></tr>
+<tr><td>Cut (both halves)</td><td>0 at frame 49</td><td>1 at 121</td><td>Sine, ease in (falls faster and faster)</td></tr>
+<tr><td>Curl, Top half</td><td>0 at 133</td><td>1 at 253</td><td>Bezier</td></tr>
+<tr><td>Curl, Bottom half</td><td>0 at 169</td><td>1 at 301</td><td>Bezier</td></tr>
+<tr><td>Bottom half location</td><td>(-107, -950, 0) at 169</td><td>(0, 0, 0) at 289</td><td>Bezier</td></tr>
+<tr><td>Bottom half rotation X</td><td>0° at 169</td><td>180° at 289</td><td>Bezier</td></tr>
+<tr><td>Core scale</td><td>0 at 193</td><td>1 at 289</td><td>Bezier</td></tr>
+<tr><td>Globe rotation Z</td><td>0° at 241</td><td>18° at 337, 162° at 721</td><td>Sine ease in, then Linear (a turn in 40 s)</td></tr>
+<tr><td>Grow (both halves)</td><td>0 at 313</td><td>1 at 421</td><td><b>Back</b>, ease out (overshoots a little, cartoon style)</td></tr>
+<tr><td>Trees (both halves)</td><td>0 at 445</td><td>1 at 625</td><td>Linear (the bounce is in the nodes)</td></tr>
+</table>
+<p>A few choices behind these numbers, all classic animation tricks:</p>
+<ul><li><b>Ease in</b> for the falling outside: things that fall accelerate.</li>
+<li><b>Overlap</b>: the bottom half starts curling 1.5 s after the top, so your eye can follow one thing after
+another instead of everything at once. While it flips it is still curling, so it closes around the bottom of the
+ball like a cup.</li>
+<li><b>Overshoot</b> (Back easing) for Grow: the towers pop up a bit too far and settle, which reads as "alive".</li>
+<li><b>Linear</b> for Trees: the timing per tree and the bounce are already in the nodes; the slider just has to
+move at a steady pace.</li>
+<li>The spin: 9° per second is one turn in 40 s, slow enough to keep looking at the buildings. It starts with an
+ease in, so the planet doesn't jerk into motion.</li></ul>
+
+<h2>7. Camera, light and render</h2>
+<p>Add an Empty <b>Camera target</b> and give the camera (50 mm, clip end 20 km) a <b>Track To</b> constraint on
+it. Now the camera always looks at the target, so you only animate two positions and never have to think about
+rotation angles. The camera looks from the south: first almost straight down at the flat map (14° from vertical),
+then from just above the equator at the globe (75°). Its position follows from the tilt <i>t</i> and the distance:</p>
+<div class=math>camera = target + distance · (0, −sin <i>t</i>, cos <i>t</i>)</div>
+<table><tr><th>Frame</th><th>Camera target</th><th>Camera</th></tr><tr><td>1</td><td>(-54, -475, 297)</td><td>(-54, -1273, 3499)</td></tr><tr><td>133</td><td>(-54, -475, 297)</td><td>(-54, -1273, 3499)</td></tr><tr><td>301</td><td>(0, 0, 0)</td><td>(0, -1642, 440)</td></tr><tr><td>361</td><td>(0, 0, 40)</td><td>(0, -1401, 415)</td></tr><tr><td>433</td><td>(0, 0, 40)</td><td>(0, -1401, 415)</td></tr><tr><td>721</td><td>(0, 0, -20)</td><td>(0, -1497, 381)</td></tr></table>
+<ul>
+<li><b>Sun</b>: strength 6, angle 2°, slightly warm (1.0, 0.95, 0.86), rotation (52°, 0°, −35°).</li>
+<li><b>World</b>: a plain blue background (0.30, 0.52, 0.95), strength 0.55.</li>
+<li><b>Render</b>: EEVEE, 1080 × 1920 (a vertical Short; use 1920 × 1080 for a normal video), 32 samples, view
+transform AgX with the look <i>Punchy</i>. Cycles works too, just slower.</li>
+</ul>
+
+<h2>Ideas to take it further</h2>
+<ul>
+<li>Use your own city: any map with buildings works. Give buildings an integer <code>building</code> attribute (one
+number per building) and keep the ground at height 0.</li>
+<li>Play with the Float Curve of step 2: make only the churches grow, or squash everything flat.</li>
+<li>Animate <b>Radius</b> instead of Cut, so the circle eats its way in.</li>
+<li>Put the bottom circle somewhere else: the other side of town, or a completely different city.</li>
+</ul>
+
+<h2 id=credits>Credits and licence</h2>
+<p>The model is a simplified version of the open-data 3D model of Utrecht behind
+<a href="../">robau.github.io</a>, and may be used under
+<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Please credit "3D Utrecht model,
+robau.github.io (CC BY-SA 4.0)" and the data sources:</p>
+<ul>
+<li>Buildings: <a href="https://3dbag.nl">3DBAG</a> (TU Delft / 3DGI), CC BY 4.0</li>
+<li>Aerial photo (ground colours): PDOK / Beeldmateriaal Nederland, CC BY 4.0</li>
+<li>BGT, BAG and AHN (ground, water, heights): CC0</li>
+<li>Trees: Gemeente Utrecht, CC BY 4.0</li>
+<li>Wall colours: averaged from façade photos on Wikimedia Commons, Het Utrechts Archief, RCE and Panoramax
+(CC BY / CC BY-SA)</li>
+</ul>
+<p class=small>Full list: <a href="../utrecht-open-data/#licences">robau.github.io/utrecht-open-data/#licences</a>.
+Tutorial text and node setups: CC BY 4.0.</p>
+</main></body></html>

@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -60 2356 746" width="2356" height="746" font-family="DejaVu Sans, Arial, sans-serif">
+<style>.h{font-size:12.5px;fill:#fff;font-weight:bold}.s{font-size:12px;fill:#e6e6e6}.lab{font-size:12px;fill:#f3c969;font-style:italic}.w{fill:none;stroke-width:2.2}.stub{font-size:12px;fill:#f0f0f0;font-style:italic}.t{font-size:18px;fill:#fff;font-weight:bold}</style>
+<rect x="-30" y="-60" width="2356" height="746" fill="#1d1d1d"/>
+<text x="-14" y="-30" class="t">Curl</text>
+<path d="M196,182 C243,182 253,276 300,276" class="w" stroke="#9a9a9a"/>
+<path d="M496,212 C543,212 553,108 600,108" class="w" stroke="#9a9a9a"/>
+<path d="M496,234 C543,234 553,130 600,130" class="w" stroke="#9a9a9a"/>
+<path d="M796,88 C843,88 853,214 900,214" class="w" stroke="#9a9a9a"/>
+<path d="M796,88 C978,88 1018,84 1200,84" class="w" stroke="#9a9a9a"/>
+<path d="M196,316 C243,316 253,410 300,410" class="w" stroke="#9a9a9a"/>
+<path d="M196,337 C378,337 418,288 600,288" class="w" stroke="#9a9a9a"/>
+<path d="M496,388 C543,388 553,310 600,310" class="w" stroke="#9a9a9a"/>
+<path d="M1096,192 C1143,192 1153,244 1200,244" class="w" stroke="#9a9a9a"/>
+<path d="M796,268 C978,268 1018,264 1200,264" class="w" stroke="#9a9a9a"/>
+<path d="M196,337 C513,337 583,394 900,394" class="w" stroke="#9a9a9a"/>
+<path d="M796,268 C843,268 853,414 900,414" class="w" stroke="#9a9a9a"/>
+<path d="M1096,372 C1143,372 1153,466 1200,466" class="w" stroke="#9a9a9a"/>
+<path d="M196,337 C513,337 583,574 900,574" class="w" stroke="#9a9a9a"/>
+<path d="M496,254 C678,254 718,594 900,594" class="w" stroke="#9a9a9a"/>
+<path d="M1096,552 C1143,552 1153,642 1200,642" class="w" stroke="#9a9a9a"/>
+<path d="M1396,578 C1443,578 1453,84 1500,84" class="w" stroke="#9a9a9a"/>
+<path d="M1396,402 C1443,402 1453,106 1500,106" class="w" stroke="#9a9a9a"/>
+<path d="M1396,42 C1443,42 1453,126 1500,126" class="w" stroke="#9a9a9a"/>
+<path d="M1396,222 C1443,222 1453,148 1500,148" class="w" stroke="#9a9a9a"/>
+<path d="M196,295 C918,295 1078,64 1800,64" class="w" stroke="#9a9a9a"/>
+<path d="M1696,42 C1743,42 1753,84 1800,84" class="w" stroke="#9a9a9a"/>
+<path d="M1996,42 C2043,42 2053,42 2100,42" class="w" stroke="#9a9a9a"/>
+<g transform="translate(0,140)">
+<rect width="196" height="57" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#83314a"/>
+<text x="9" y="17" class="h">Position</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Position</text>
+<circle cx="196" cy="42.5" r="5" fill="#6363c7" stroke="#111"/>
+</g>
+<g transform="translate(0,252)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#83314a"/>
+<text x="9" y="17" class="h">Group Input</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Geometry</text>
+<circle cx="196" cy="42.5" r="5" fill="#00d6a3" stroke="#111"/>
+<text x="184" y="67.5" class="s" text-anchor="end">Curl</text>
+<circle cx="196" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="184" y="88.5" class="s" text-anchor="end">Globe Radius</text>
+<circle cx="196" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(300,170)">
+<rect width="196" height="120" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Separate XYZ</text>
+<text x="184" y="46.5" class="s" text-anchor="end">X</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="184" y="67.5" class="s" text-anchor="end">Y</text>
+<circle cx="196" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="184" y="88.5" class="s" text-anchor="end">Z</text>
+<circle cx="196" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="109.5" class="s">Vector</text>
+<circle cx="0" cy="105.5" r="5" fill="#6363c7" stroke="#111"/>
+</g>
+<g transform="translate(300,346)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Math: Maximum</text>
+<text x="190" y="-6" class="lab" text-anchor="end">curl (never 0)</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Value</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="67.5" class="s">Value</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">0.001</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(600,45)">
+<rect width="196" height="120" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Combine XYZ</text>
+<text x="190" y="-6" class="lab" text-anchor="end">x, y, 0</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Vector</text>
+<circle cx="196" cy="42.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="67.5" class="s">X</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">Y</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="109.5" class="s">Z  0</text>
+<circle cx="0" cy="105.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(600,225)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Math: Divide</text>
+<text x="190" y="-6" class="lab" text-anchor="end">ball radius = R / curl</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Value</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="67.5" class="s">Value</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">Value</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(900,150)">
+<rect width="196" height="78" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#3c3c83"/>
+<text x="9" y="17" class="h">Vector Math: Length</text>
+<text x="190" y="-6" class="lab" text-anchor="end">distance from the centre</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Value</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="67.5" class="s">Vector</text>
+<circle cx="0" cy="63.5" r="5" fill="#6363c7" stroke="#111"/>
+</g>
+<g transform="translate(900,330)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Math: Subtract</text>
+<text x="190" y="-6" class="lab" text-anchor="end">pivot height = R - ball radius</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Value</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="67.5" class="s">Value</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">Value</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(900,510)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Math: Add</text>
+<text x="190" y="-6" class="lab" text-anchor="end">R + height</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Value</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="67.5" class="s">Value</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">Value</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(1200,-0)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#3c3c83"/>
+<text x="9" y="17" class="h">Vector Math: Cross Product</text>
+<text x="190" y="-6" class="lab" text-anchor="end">turn axis (sideways)</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Vector</text>
+<circle cx="196" cy="42.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="67.5" class="s">Vector  (0, 0, 1)</text>
+<circle cx="0" cy="63.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="88.5" class="s">Vector</text>
+<circle cx="0" cy="84.5" r="5" fill="#6363c7" stroke="#111"/>
+</g>
+<g transform="translate(1200,180)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Math: Divide</text>
+<text x="190" y="-6" class="lab" text-anchor="end">angle = distance / ball radius</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Value</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="67.5" class="s">Value</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">Value</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(1200,360)">
+<rect width="196" height="120" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Combine XYZ</text>
+<text x="190" y="-6" class="lab" text-anchor="end">pivot</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Vector</text>
+<circle cx="196" cy="42.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="67.5" class="s">X  0</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">Y  0</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="109.5" class="s">Z</text>
+<circle cx="0" cy="105.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(1200,536)">
+<rect width="196" height="120" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#246283"/>
+<text x="9" y="17" class="h">Combine XYZ</text>
+<text x="190" y="-6" class="lab" text-anchor="end">start: above the pivot</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Vector</text>
+<circle cx="196" cy="42.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="67.5" class="s">X  0</text>
+<circle cx="0" cy="63.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="88.5" class="s">Y  0</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="109.5" class="s">Z</text>
+<circle cx="0" cy="105.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(1500,-0)">
+<rect width="196" height="162" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#3c3c83"/>
+<text x="9" y="17" class="h">Vector Rotate</text>
+<text x="190" y="-6" class="lab" text-anchor="end">roll</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Vector</text>
+<circle cx="196" cy="42.5" r="5" fill="#6363c7" stroke="#111"/>
+<rect x="8" y="55" width="180" height="17" rx="3" fill="#222"/>
+<text x="14" y="67.5" class="s">Type: Axis Angle</text>
+<text x="12" y="88.5" class="s">Vector</text>
+<circle cx="0" cy="84.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="109.5" class="s">Center</text>
+<circle cx="0" cy="105.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="130.5" class="s">Axis</text>
+<circle cx="0" cy="126.5" r="5" fill="#6363c7" stroke="#111"/>
+<text x="12" y="151.5" class="s">Angle</text>
+<circle cx="0" cy="147.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(1800,-0)">
+<rect width="196" height="99" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#1d725e"/>
+<text x="9" y="17" class="h">Set Position</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Geometry</text>
+<circle cx="196" cy="42.5" r="5" fill="#00d6a3" stroke="#111"/>
+<text x="12" y="67.5" class="s">Geometry</text>
+<circle cx="0" cy="63.5" r="5" fill="#00d6a3" stroke="#111"/>
+<text x="12" y="88.5" class="s">Position</text>
+<circle cx="0" cy="84.5" r="5" fill="#6363c7" stroke="#111"/>
+</g>
+<g transform="translate(2100,-0)">
+<rect width="196" height="57" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#4d4d4d"/>
+<text x="9" y="17" class="h">Group Output</text>
+<text x="12" y="46.5" class="s">Geometry</text>
+<circle cx="0" cy="42.5" r="5" fill="#00d6a3" stroke="#111"/>
+</g>
+</svg>

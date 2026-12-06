@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6590 -136 635 286" width="635" height="286" font-family="DejaVu Sans, Arial, sans-serif">
+<style>.h{font-size:12.5px;fill:#fff;font-weight:bold}.s{font-size:12px;fill:#e6e6e6}.lab{font-size:12px;fill:#f3c969;font-style:italic}.w{fill:none;stroke-width:2.2}.stub{font-size:12px;fill:#f0f0f0;font-style:italic}.t{font-size:18px;fill:#fff;font-weight:bold}</style>
+<rect x="6590" y="-136" width="635" height="286" fill="#1d1d1d"/>
+<text x="6606" y="-106" class="t">3. Curl around a ball</text>
+<path d="M6816,42 C6863,42 6873,84 6920,84" class="w" stroke="#9a9a9a"/>
+<g transform="translate(6620,-0)">
+<rect width="196" height="57" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#83314a"/>
+<text x="9" y="17" class="h">Group Input</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Curl</text>
+<circle cx="196" cy="42.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<g transform="translate(6920,-0)">
+<rect width="196" height="120" rx="7" fill="#303030" stroke="#1a1a1a"/>
+<path d="M0 7 a7 7 0 0 1 7 -7 h182 a7 7 0 0 1 7 7 v19 h-196 z" fill="#2f6e6e"/>
+<text x="9" y="17" class="h">Group: Curl</text>
+<text x="190" y="-6" class="lab" text-anchor="end">Curl</text>
+<text x="184" y="46.5" class="s" text-anchor="end">Geometry</text>
+<circle cx="196" cy="42.5" r="5" fill="#00d6a3" stroke="#111"/>
+<text x="12" y="67.5" class="s">Geometry</text>
+<circle cx="0" cy="63.5" r="5" fill="#00d6a3" stroke="#111"/>
+<text x="12" y="88.5" class="s">Curl</text>
+<circle cx="0" cy="84.5" r="5" fill="#a1a1a1" stroke="#111"/>
+<text x="12" y="109.5" class="s">Globe Radius</text>
+<circle cx="0" cy="105.5" r="5" fill="#a1a1a1" stroke="#111"/>
+</g>
+<path d="M6924.0,-30.0 L6908.0,-30.0 L6908.0,64 L6920,64" class="w" stroke="#d0d0d0" stroke-dasharray="4 3"/>
+<rect x="6920.0" y="-40.0" width="156" height="20" rx="4" fill="#3a3a3a" stroke="#888"/>
+<text x="6928.0" y="-26.0" class="stub">stretch upwards (2.)</text>
+<circle cx="6920.0" cy="-30.0" r="4" fill="#00d6a3"/>
+<path d="M6924.0,-56.0 L6908.0,-56.0 L6908.0,106 L6920,106" class="w" stroke="#d0d0d0" stroke-dasharray="4 3"/>
+<rect x="6920.0" y="-66.0" width="275" height="20" rx="4" fill="#3a3a3a" stroke="#888"/>
+<text x="6928.0" y="-52.0" class="stub">globe radius R = 2 x Radius / pi (1.)</text>
+<circle cx="6920.0" cy="-56.0" r="4" fill="#a1a1a1"/>
+</svg>
