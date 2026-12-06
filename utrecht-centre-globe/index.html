@@ -14,6 +14,13 @@
   #hud { max-width: 520px; }
   #hud a { color: #1d4f91; }
   #hud label { cursor: pointer; user-select: none; }
+  #nogl { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; z-index: 10;
+          background: linear-gradient(#96bee8, #ecf3fa); color: #1f3147; }
+  #nogl div { max-width: 560px; background: rgba(255,255,255,.85); border-radius: 12px; padding: 20px 24px;
+              line-height: 1.5; font-size: 15px; box-shadow: 0 6px 30px rgba(30,60,100,.15); }
+  #nogl h2 { margin: 0 0 8px; font-size: 20px; }
+  #nogl li { margin: 6px 0; }
+  #nogl code { background: #e8eef6; padding: 1px 5px; border-radius: 4px; }
   #load { position: fixed; inset: 0; display: grid; place-items: center; color: #2c3e55; font-size: 15px;
           pointer-events: none; }
 </style>
@@ -36,7 +43,37 @@
   Wikimedia Commons, Het Utrechts Archief, RCE and Panoramax (CC BY / BY-SA).
   <a href="https://robau.github.io/utrecht-open-data/#licences" target="_blank">Full credits</a>. This model: CC BY-SA 4.0.</span>
 </div>
+<div id="nogl"><div>
+  <h2 id="nogl-title">This globe needs WebGL</h2>
+  <p id="nogl-why">WebGL lets a web page draw 3D graphics with your computer's graphics chip. It is switched off or not
+  available in this browser, so the globe cannot be shown. Some browsers turn it off by default for privacy (to make
+  you harder to track), for example LibreWolf, Mullvad Browser and Tor Browser.</p>
+  <p><b>To switch it on:</b></p>
+  <ul>
+    <li><b>Firefox, LibreWolf and other Firefox-based browsers:</b> type <code>about:config</code> in the address bar,
+      accept the warning, search for <code>webgl.disabled</code> and set it to <code>false</code>. Then reload this page.</li>
+    <li><b>Chrome, Edge, Brave, Opera:</b> Settings &rarr; System &rarr; turn on <i>Use graphics acceleration when
+      available</i> and restart the browser. <code>chrome://gpu</code> should then list WebGL as <i>Hardware accelerated</i>.</li>
+    <li><b>Safari:</b> WebGL is on by default; update macOS / iOS if it does not work.</li>
+  </ul>
+  <p>Or open this page in another browser. Nothing is installed: the globe runs entirely in the page.</p>
+</div></div>
+<script>
+// before the 3D code: is WebGL there at all? (three.js just throws without it and the page stays empty)
+window.NO_WEBGL = (() => {
+  try {
+    const c = document.createElement("canvas");
+    return !(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
+  } catch (e) { return true; }
+})();
+if (window.NO_WEBGL) addEventListener("DOMContentLoaded", () => {
+  document.getElementById("nogl").style.display = "grid";
+  document.getElementById("load")?.remove();
+  document.getElementById("hud").style.display = "none";
+});
+</script>
 <script type="module">
+if (window.NO_WEBGL) throw new Error("WebGL is not available: see the message on the page");
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -51,6 +88,16 @@ renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
+// the graphics chip can drop the 3D view later (out of memory, driver reset): say so instead of a frozen picture
+renderer.domElement.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  document.getElementById("nogl-title").textContent = "The 3D view stopped";
+  document.getElementById("nogl-why").textContent = "The browser took the graphics chip away from this page, usually " +
+    "because it ran out of graphics memory. Close a few other tabs and reload the page. If it keeps happening, " +
+    "the steps below make sure WebGL can use the graphics chip.";
+  document.getElementById("nogl").style.display = "grid";
+  document.getElementById("hud").style.display = "none";
+});
 
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
