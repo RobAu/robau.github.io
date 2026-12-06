@@ -11,7 +11,7 @@
   #hud { position: fixed; left: 16px; bottom: 14px; color: #2c3e55; font-size: 13px; line-height: 1.5;
          background: rgba(255,255,255,.65); padding: 8px 12px; border-radius: 8px; backdrop-filter: blur(4px); }
   #hud b { font-size: 15px; }
-  #hud { max-width: 520px; }
+  #hud { max-width: 520px; z-index: 5; }   /* above the canvas: its CSS filter puts it on top otherwise */
   #hud a { color: #1d4f91; }
   #hud label { cursor: pointer; user-select: none; }
   #nogl { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; z-index: 10;
@@ -21,7 +21,7 @@
   #nogl h2 { margin: 0 0 8px; font-size: 20px; }
   #nogl li { margin: 6px 0; }
   #nogl code { background: #e8eef6; padding: 1px 5px; border-radius: 4px; }
-  #load { position: fixed; inset: 0; display: grid; place-items: center; color: #2c3e55; font-size: 15px;
+  #load { z-index: 4; position: fixed; inset: 0; display: grid; place-items: center; color: #2c3e55; font-size: 15px;
           pointer-events: none; }
 </style>
 <script type="importmap">
