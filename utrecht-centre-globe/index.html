@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utrecht old centre — little planet</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif;
+               background: linear-gradient(#96bee8, #ecf3fa); }
+  canvas { display: block; filter: saturate(1.45) contrast(1.1); }
+  #hud { position: fixed; left: 16px; bottom: 14px; color: #2c3e55; font-size: 13px; line-height: 1.5;
+         background: rgba(255,255,255,.65); padding: 8px 12px; border-radius: 8px; backdrop-filter: blur(4px); }
+  #hud b { font-size: 15px; }
+  #hud { max-width: 520px; }
+  #hud a { color: #1d4f91; }
+  #hud label { cursor: pointer; user-select: none; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; color: #2c3e55; font-size: 15px;
+          pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="load">Loading the planet… <span id="pct"></span></div>
+<div id="hud">
+  <b id="name">Utrecht old centre</b> as a little planet<br>
+  drag to turn · scroll to zoom · right-drag to pan<br>
+  <label><input type="checkbox" id="spin" checked> spin</label>
+  &nbsp;<label><input type="checkbox" id="sunf" checked> sun follows the camera</label><br>
+  <span style="opacity:.75; font-size: 11px; display: block; margin-top: 4px">Built from open data: 3DBAG (CC BY 4.0), PDOK / Beeldmateriaal aerial photos (CC BY 4.0),
+  BGT, BAG, AHN (CC0), Gemeente Utrecht tree map (CC BY 4.0), OpenStreetMap contributors (ODbL), façade photos from
+  Wikimedia Commons, Het Utrechts Archief, RCE and Panoramax (CC BY / BY-SA).
+  <a href="https://robau.github.io/utrecht-open-data/#licences" target="_blank">Full credits</a>. This model: CC BY-SA 4.0.</span>
+</div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;   // reflections for the glossy bits
+scene.environmentIntensity = 0.35;
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 10, 20000);
+// start position: per globe, below (GLOBES)
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 420;
+controls.maxDistance = 6000;
+// free tumbling: no pole lock, so you can roll the planet over the top
+controls.minPolarAngle = 0;
+controls.maxPolarAngle = Math.PI;
+
+// dramatic: a low, warm, strong sun with shadows, a weak cool sky fill and a cool rim light from behind
+scene.add(new THREE.HemisphereLight(0x9fbcff, 0x2a3320, 0.45));
+const sun = new THREE.DirectionalLight(0xffc98f, 4.2);
+sun.position.set(-1900, 1300, 1100);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, { left: -600, right: 600, top: 600, bottom: -600, near: 1500, far: 4000 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.6;
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x8fb2ff, 1.2);
+rim.position.set(1500, -600, -1800);
+scene.add(rim);
+
+// the planet: model + trees in one group, so "spin" can roll it (OrbitControls' autoRotate only turns around the
+// world up axis, which is the axis we look down at the start: the globe just turned in place)
+const globe = new THREE.Group();
+scene.add(globe);
+
+// which globe: ?g=centrum (old centre, the Domtoren on top) or the default Leidsche Rijn. BASE: the model folder.
+const BASE = "";
+const GLOBES = {
+  globe: { title: "Utrecht old centre", dist: 1850, tilt: 72 },
+};
+const NAME = GLOBES[new URLSearchParams(location.search).get("g")] ? new URLSearchParams(location.search).get("g") : "globe";
+const CFG = GLOBES[NAME];
+document.getElementById("name").textContent = CFG.title;
+document.title = CFG.title + " — little planet";
+camera.position.set(0, CFG.dist * Math.cos(CFG.tilt * Math.PI / 180), CFG.dist * Math.sin(CFG.tilt * Math.PI / 180));
+
+const draco = new DRACOLoader().setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/");
+new GLTFLoader().setDRACOLoader(draco).load(BASE + NAME + ".glb", (g) => {
+  g.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = o.receiveShadow = true;
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of ms) {
+      const n = m.name || "";
+      if (/glass|window/.test(n)) { m.roughness = 0.05; m.metalness = 0.3; }
+      else if (/water/.test(n)) { m.color?.setRGB(0.03, 0.09, 0.12); m.roughness = 0.08; m.metalness = 0.2; }
+      else { m.roughness = Math.max(m.roughness ?? 1, 0.85); m.metalness = 0; }
+    }
+  });
+  globe.add(g.scene);
+  document.getElementById("load").remove();
+}, (e) => {
+  if (e.total) document.getElementById("pct").textContent = Math.round(100 * e.loaded / e.total) + " %";
+}, (err) => { document.getElementById("load").textContent = "Could not load " + BASE + NAME + ".glb: " + err; });
+
+// trees: [x, y, z, crown radius, crown height, r, g, b] (three.js frame), one icosahedron crown per tree, pointing
+// away from the globe's centre
+fetch(BASE + NAME + ".trees.json").then((r) => r.json()).then((rows) => {
+  const geo = new THREE.IcosahedronGeometry(1, 1).translate(0, 1, 0);
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true });
+  const im = new THREE.InstancedMesh(geo, mat, rows.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  rows.forEach((t, i) => {
+    p.set(t[0], t[1], t[2]);
+    q.setFromUnitVectors(up, p.clone().normalize());
+    s.set(t[3], t[4] / 2, t[3]);
+    im.setMatrixAt(i, m.compose(p, q, s));
+    im.setColorAt(i, c.setRGB(t[5], t[6], t[7], THREE.SRGBColorSpace));
+  });
+  im.castShadow = im.receiveShadow = true;
+  globe.add(im);
+});
+
+const spin = document.getElementById("spin"), sunf = document.getElementById("sunf");
+let dragging = false;
+controls.addEventListener("start", () => (dragging = true));
+controls.addEventListener("end", () => (dragging = false));
+const SPIN = (2 * Math.PI) / 45;        // one turn in 45 s
+const clock = new THREE.Clock(), axis = new THREE.Vector3();
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+const tmp = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (spin.checked && !dragging) {      // roll the globe around the screen's vertical axis: left to right as seen
+    axis.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    globe.rotateOnWorldAxis(axis, SPIN * dt);
+  }
+  controls.update();
+  if (sunf.checked) {        // light from over the viewer's left shoulder
+    tmp.set(-0.75, 0.45, 0.45).applyQuaternion(camera.quaternion).multiplyScalar(2500);
+    sun.position.copy(tmp);
+  }
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
