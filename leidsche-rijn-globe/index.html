@@ -37,7 +37,8 @@
   <b id="name">Leidsche Rijn</b> as a little planet<br>
   drag to turn · scroll to zoom · right-drag to pan<br>
   <label><input type="checkbox" id="spin" checked> spin</label>
-  &nbsp;<label><input type="checkbox" id="sunf" checked> sun follows the camera</label><br>
+  &nbsp;<label><input type="checkbox" id="sunf" checked> sun follows the camera</label>
+  <span id="lightlink" style="display:none">&nbsp;· <a href="#">light version</a> <span style="opacity:.7">(no WebGL)</span></span><br>
   <span style="opacity:.75; font-size: 11px; display: block; margin-top: 4px">Built from open data: 3DBAG (CC BY 4.0), PDOK / Beeldmateriaal aerial photos (CC BY 4.0),
   BGT, BAG, AHN (CC0), Gemeente Utrecht tree map (CC BY 4.0), OpenStreetMap contributors (ODbL), façade photos from
   Wikimedia Commons, Het Utrechts Archief, RCE and Panoramax (CC BY / BY-SA).
@@ -56,6 +57,9 @@
       available</i> and restart the browser. <code>chrome://gpu</code> should then list WebGL as <i>Hardware accelerated</i>.</li>
     <li><b>Safari:</b> WebGL is on by default; update macOS / iOS if it does not work.</li>
   </ul>
+  <p id="nogl-light" style="display:none"><a href="#" style="display:inline-block;background:#1d4f91;color:#fff;
+    padding:8px 14px;border-radius:8px;text-decoration:none;font-weight:600">Open the light version</a>
+    &nbsp;the same globe as pre-rendered pictures: drag to turn it, no WebGL needed.</p>
   <p>Or open this page in another browser. Nothing is installed: the globe runs entirely in the page.</p>
 </div></div>
 <script>
@@ -66,6 +70,17 @@ window.NO_WEBGL = (() => {
     return !(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl")));
   } catch (e) { return true; }
 })();
+// light version (pre-rendered frames, no WebGL) per globe; the published copies set their own
+window.LIGHT = {};
+addEventListener("DOMContentLoaded", () => {
+  const g = new URLSearchParams(location.search).get("g") || "globe", url = window.LIGHT[g];
+  if (!url) return;
+  for (const id of ["lightlink", "nogl-light"]) {
+    const el = document.getElementById(id);
+    el.style.display = id === "lightlink" ? "inline" : "block";
+    el.querySelector("a").href = url;
+  }
+});
 if (window.NO_WEBGL) addEventListener("DOMContentLoaded", () => {
   document.getElementById("nogl").style.display = "grid";
   document.getElementById("load")?.remove();

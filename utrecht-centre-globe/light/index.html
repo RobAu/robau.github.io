@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utrecht — little planet (light)</title>
+<!-- Light version of globe.html: no WebGL. 72 pre-rendered Blender frames of the globe turning
+     (tools/blender_film/globe_render.py --turntable 72, globe_frames.py), cross-faded on a 2D canvas.
+     ?g=centrum | globe (default: centrum). -->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif;
+               background: linear-gradient(#96bee8, #ecf3fa); touch-action: none; }
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; cursor: grab; }
+  #stage.drag { cursor: grabbing; }
+  #wrap { position: relative; width: min(92vw, 92vh, 900px); aspect-ratio: 1; }
+  #shadow { position: absolute; left: 18%; right: 18%; bottom: 2%; height: 7%; border-radius: 50%;
+            background: radial-gradient(closest-side, rgba(40,60,90,.32), rgba(40,60,90,0)); }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #hud { position: fixed; left: 16px; bottom: 14px; z-index: 5; color: #2c3e55; font-size: 13px; line-height: 1.5;
+         background: rgba(255,255,255,.65); padding: 8px 12px; border-radius: 8px; backdrop-filter: blur(4px);
+         max-width: 520px; }
+  #hud b { font-size: 15px; }
+  #hud label { cursor: pointer; user-select: none; }
+  #hud a { color: #1d4f91; }
+  #load { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; color: #2c3e55; font-size: 15px;
+          pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="wrap"><div id="shadow"></div><canvas id="c"></canvas></div></div>
+<div id="load">Loading the planet… <span id="pct"></span></div>
+<div id="hud">
+  <b id="name">Utrecht old centre</b> as a little planet <span style="opacity:.7">(light version)</span><br>
+  drag sideways to turn<br>
+  <label><input type="checkbox" id="spin" checked> spin</label>
+  &nbsp;· <a id="to3d" href="./">3D version</a> <span style="opacity:.7">(free view and zoom, needs WebGL)</span>
+  <span style="opacity:.75; font-size: 11px; display: block; margin-top: 4px">Built from open data: 3DBAG (CC BY 4.0),
+  PDOK / Beeldmateriaal aerial photos (CC BY 4.0), BGT, BAG, AHN (CC0), Gemeente Utrecht tree map (CC BY 4.0),
+  OpenStreetMap contributors (ODbL), façade photos from Wikimedia Commons, Het Utrechts Archief, RCE and Panoramax
+  (CC BY / BY-SA). <a href="https://robau.github.io/utrecht-open-data/#licences" target="_blank">Full credits</a>.
+  This model: CC BY-SA 4.0. Rendered in Blender.</span>
+</div>
+<script>
+// which globe and where its frames are (the published copies set FRAMES to "" and keep one entry)
+const GLOBES = {
+  globe: { title: "Utrecht old centre", frames: "", to3d: "../" },
+};
+const q = new URLSearchParams(location.search).get("g");
+const CFG = GLOBES[q] || Object.values(GLOBES)[0];
+const N = 72, PERIOD = 24;               // frames per turn; seconds per turn when spinning
+document.getElementById("name").textContent = CFG.title;
+document.title = CFG.title + " — little planet (light)";
+document.getElementById("to3d").href = CFG.to3d;
+
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const imgs = new Array(N);
+let loaded = 0;
+function resize() {
+  const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
+}
+addEventListener("resize", resize); resize();
+// load frame 0 first, then the rest spread around the turn (0, 36, 18, 54, ...) so spinning looks right early
+const order = [];
+for (let step = N; step >= 1; step = Math.floor(step / 2)) for (let k = 0; k < N; k += step) if (!order.includes(k)) order.push(k);
+for (const k of order) {
+  const im = new Image();
+  im.decoding = "async";
+  im.onload = () => {
+    imgs[k] = im;
+    loaded++;
+    document.getElementById("pct").textContent = Math.round(100 * loaded / N) + " %";
+    if (loaded === 1 || loaded === N) document.getElementById("load").style.display = loaded === N ? "none" : "grid";
+    if (k === 0) document.getElementById("load").style.display = "none";
+  };
+  im.src = CFG.frames + "f_" + String(k).padStart(3, "0") + ".webp";
+}
+// nearest loaded frame at or before / after a position
+function near(k, dir) {
+  for (let i = 0; i < N; i++) { const j = ((k + dir * i) % N + N) % N; if (imgs[j]) return j; }
+  return -1;
+}
+let pos = 0, vel = 0, dragging = false, lastX = 0, lastT = 0;
+const spin = document.getElementById("spin"), stage = document.getElementById("stage");
+stage.addEventListener("pointerdown", (e) => {
+  dragging = true; lastX = e.clientX; lastT = performance.now(); vel = 0;
+  stage.setPointerCapture(e.pointerId); stage.classList.add("drag");
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  const w = cv.getBoundingClientRect().width;
+  const d = (e.clientX - lastX) / w * N * 0.9;        // one globe width of drag ~ 0.9 of a turn
+  const t = performance.now();
+  pos -= d; vel = -d / Math.max((t - lastT) / 1000, 1e-3);
+  lastX = e.clientX; lastT = t;
+});
+const up = () => { dragging = false; stage.classList.remove("drag"); };
+stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+
+let prev = performance.now();
+function frame(t) {
+  const dt = Math.min((t - prev) / 1000, 0.1); prev = t;
+  if (!dragging) {
+    pos += vel * dt; vel *= Math.pow(0.04, dt);          // fling inertia, gone in about a second
+    if (spin.checked) pos += N / PERIOD * dt;
+  }
+  const p = ((pos % N) + N) % N, k0 = Math.floor(p), f = p - k0;
+  const a = near(k0, -1), b = near((k0 + 1) % N, 1);
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  if (a >= 0) {
+    ctx.globalAlpha = 1; ctx.drawImage(imgs[a], 0, 0, cv.width, cv.height);
+    if (b >= 0 && b !== a && f > 0.01) { ctx.globalAlpha = f; ctx.drawImage(imgs[b], 0, 0, cv.width, cv.height); }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
